@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+data/index/
+data/state/
+data/graph.json
+
+
+# keep the headline benchmark numbers in the repo
+!eval/results/
+eval/results/*
+!eval/results/summary.md
+!eval/results/summary.json

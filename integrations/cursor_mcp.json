@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "controlgraph": {
+      "command": "uv",
+      "args": ["--directory", "/absolute/path/to/controlgraph", "run", "controlgraph-mcp"]
+    }
+  }
+}

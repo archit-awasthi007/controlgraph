@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ControlGraph: Graph RAG troubleshooting agent, end-to-end walkthrough</title>
+<style>
+:root { --bg:#f7f7f5; --card:#fff; --ink:#1d1f23; --mute:#5d6470; --line:#d9dce1; --acc:#2a5bd7; --acc2:#0f8a6a; --warn:#b26b00; --code:#f1f3f6; }
+@media (prefers-color-scheme: dark) { :root { --bg:#15171a; --card:#1d2024; --ink:#e7e9ec; --mute:#a2a9b4; --line:#343941; --acc:#7da2ff; --acc2:#4cc9a1; --warn:#f0b35c; --code:#24282d; } }
+* { box-sizing:border-box }
+body { margin:0; font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+header { padding:48px 24px 24px; max-width:1180px; margin:auto; }
+header h1 { font-size:2rem; margin:0 0 8px; letter-spacing:-.01em }
+header p { color:var(--mute); max-width:780px; margin:0 }
+.layout { display:grid; grid-template-columns:230px 1fr; gap:28px; max-width:1180px; margin:auto; padding:0 24px 80px; }
+nav { position:sticky; top:16px; align-self:start; font-size:.9rem; }
+nav a { display:block; color:var(--mute); text-decoration:none; padding:3px 0 3px 10px; border-left:2px solid var(--line) }
+nav a:hover { color:var(--acc); border-color:var(--acc) }
+main { min-width:0 }
+section { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px 28px; margin-bottom:22px; }
+h2 { margin:0 0 10px; font-size:1.3rem } h3 { margin:18px 0 6px; font-size:1.05rem }
+p { max-width:860px } .cap { color:var(--mute); font-size:.92rem; margin:14px 0 6px }
+pre.out { background:var(--code); border:1px solid var(--line); border-radius:8px; padding:12px 14px; overflow:auto; font:12.5px/1.5 ui-monospace,Consolas,monospace; max-height:380px; white-space:pre-wrap; }
+pre.llm { border-left:3px solid var(--acc2) }
+table { border-collapse:collapse; width:100%; font-size:.86rem; margin:6px 0 }
+th,td { border-bottom:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top }
+th { color:var(--mute); font-weight:600 }
+code { background:var(--code); padding:1px 5px; border-radius:4px; font-size:.9em }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px }
+.card { border:1px solid var(--line); border-radius:10px; padding:12px 14px }
+.card b { display:block; margin-bottom:4px } .card .who { color:var(--acc2); font-size:.82rem } .card .kpi { color:var(--mute); font-size:.82rem; margin-top:6px }
+.turn { margin:10px 0 } .turn .q { font-weight:600 } .turn .meta { color:var(--mute); font-size:.82rem; margin:2px 0 4px }
+.kpis { display:flex; gap:12px; flex-wrap:wrap; margin-top:18px }
+.kpis div { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 16px }
+.kpis b { display:block; font-size:1.4rem } .kpis span { color:var(--mute); font-size:.82rem }
+svg.dia { width:100%; height:auto; margin:10px 0 }
+svg .b { fill:var(--card); stroke:var(--acc); stroke-width:1.4 } svg .st { fill:var(--code); stroke:var(--acc2); stroke-width:1.4 }
+svg .core { fill:var(--card); stroke:var(--acc2); stroke-width:1.8 } svg .ext { fill:none; stroke:var(--mute); stroke-dasharray:5 4 }
+svg .warn { fill:var(--card); stroke:var(--warn); stroke-width:1.4 }
+svg .t { fill:var(--ink); font:600 13px system-ui,sans-serif; text-anchor:middle; dominant-baseline:middle }
+svg .s { fill:var(--mute); font:11px system-ui,sans-serif; text-anchor:middle; dominant-baseline:middle }
+svg .l { fill:var(--mute); font:10.5px system-ui,sans-serif; text-anchor:middle }
+svg .lane { fill:var(--mute); font:600 11px system-ui,sans-serif; letter-spacing:.06em }
+svg .a { stroke:var(--mute); stroke-width:1.3 } svg .ahp { fill:var(--mute) }
+@media (max-width:860px) { .layout { grid-template-columns:1fr } nav { display:none } }
+</style></head><body>
+<header>
+<h1>ControlGraph: Graph RAG troubleshooting agent</h1>
+<p>Turns industrial drive (VFD) manuals into a knowledge graph of equipment, fault codes, causes, procedures and parameters with page-level provenance, and answers technicians through a hybrid-retrieval LangGraph agent exposed over CLI, FastAPI and MCP. Every output on this page was produced by the actual code (<code>scripts/capture_walkthrough.py</code>).</p>
+<div class="kpis">
+<div><b>17</b><span>fault codes</span></div>
+<div><b>36</b><span>causes</span></div>
+<div><b>29</b><span>procedures</span></div>
+<div><b>281</b><span>relationships</span></div>
+<div><b>1.0</b><span>hybrid: questions with all evidence</span></div>
+<div><b>0.87 → 1.0</b><span>RAGAS context recall, vector → hybrid</span></div>
+</div>
+</header>
+<div class="layout">
+<nav>
+<a href="#problem">Problem</a><a href="#ontology">Business ontology</a><a href="#usecases">Use cases</a><a href="#arch">Architecture</a>
+<a href="#s1">Step 1: Source manuals → PDF</a><a href="#s2">Step 2: Parse into logical lines w</a><a href="#s3">Step 3: Structure-aware chunking</a><a href="#s4">Step 4: Knowledge extraction (sche</a><a href="#s5">Step 5: Build the knowledge graph</a><a href="#s6">Step 6: Indexes</a><a href="#s7">Step 7: Hybrid retrieval</a><a href="#s8">Step 8: Agent conversation (LangGr</a><a href="#s9">Step 9: Interfaces: CLI, FastAPI, </a><a href="#s10">Step 10: Evaluation (deterministic </a>
+<a href="#workarounds">Workarounds</a><a href="#stack">Tech stack</a><a href="#run">How to run</a>
+</nav>
+<main>
+<section id="problem"><h2>The problem</h2>
+<p>A troubleshooting manual is a graph written as text: <i>equipment → fault code → cause → corrective action → procedure / parameter</i>. The evidence for one answer is scattered: the fault table says "perform PR-03", the steps of PR-03 are two pages later and never mention the fault. Plain vector RAG retrieves the chunks most <i>similar</i> to the question and fails in three predictable ways:</p>
+<table><thead><tr><th>Question</th><th>Why top-k similarity fails</th><th>What ControlGraph does</th></tr></thead><tbody>
+<tr><td>"F0001 on my XD-200, how do I check the cable?"</td><td>Procedure chunk is not similar to the question (multi-hop)</td><td>Traverses Cause → RESOLVED_BY → Procedure</td></tr>
+<tr><td>"Which faults can a bad braking resistor cause?"</td><td>Needs every matching entry, not the k most similar (aggregation)</td><td>Walks back from the cause to all linked faults</td></tr>
+<tr><td>"What does F0007 mean?"</td><td>Two drives, two meanings; embeddings cannot tell them apart</td><td>Family-namespaced ids and a clarification question</td></tr>
+<tr><td>"P2.04", "PR-03", "F 2"</td><td>Identifiers are split into meaningless sub-word tokens</td><td>Identifier-aware BM25 + canonical codes</td></tr>
+</tbody></table></section>
+
+<section id="ontology"><h2>Business ontology</h2>
+<p>The graph schema is a small maintenance ontology. Each node type maps to a concept that maintenance organisations already manage (ISO 14224 reliability data, FMEA, CMMS work instructions), which is what makes the graph useful beyond chat.</p>
+<svg viewBox="0 0 1000 470" role="img" aria-label="Business ontology" class="dia"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker></defs><rect x="40" y="40" width="170" height="60" rx="8" class="core"/><text x="125.0" y="64.0" class="t">Equipment</text><text x="125.0" y="81.0" class="s">Asset (ISO 14224 unit)</text><rect x="300" y="40" width="190" height="60" rx="8" class="core"/><text x="395.0" y="64.0" class="t">FaultCode</text><text x="395.0" y="81.0" class="s">Failure mode / alarm</text><rect x="590" y="40" width="170" height="60" rx="8" class="core"/><text x="675.0" y="64.0" class="t">Cause</text><text x="675.0" y="81.0" class="s">Failure cause (FMEA)</text><rect x="590" y="190" width="170" height="60" rx="8" class="core"/><text x="675.0" y="214.0" class="t">Procedure</text><text x="675.0" y="231.0" class="s">Maintenance task</text><rect x="300" y="190" width="190" height="60" rx="8" class="core"/><text x="395.0" y="214.0" class="t">Parameter</text><text x="395.0" y="231.0" class="s">Setpoint / config item</text><rect x="40" y="190" width="170" height="60" rx="8" class="core"/><text x="125.0" y="214.0" class="t">Manual</text><text x="125.0" y="231.0" class="s">Controlled document</text><rect x="40" y="330" width="170" height="56" rx="8" class="core"/><text x="125.0" y="352.0" class="t">Chunk</text><text x="125.0" y="369.0" class="s">Evidence + page</text><line x1="210" y1="70" x2="300" y2="70" class="a" marker-end="url(#ah)"/><text x="255.0" y="65.0" class="l">HAS_FAULT</text><line x1="490" y1="70" x2="590" y2="70" class="a" marker-end="url(#ah)"/><text x="540.0" y="65.0" class="l">HAS_CAUSE</text><line x1="675" y1="100" x2="675" y2="190" class="a" marker-end="url(#ah)"/><text x="675.0" y="140.0" class="l">RESOLVED_BY</text><line x1="590" y1="220" x2="490" y2="220" class="a" marker-end="url(#ah)"/><text x="540.0" y="215.0" class="l">ADJUSTS</text><line x1="125" y1="100" x2="125" y2="190" class="a" marker-end="url(#ah)"/><text x="125.0" y="140.0" class="l">DOCUMENTED_IN</text><line x1="125" y1="330" x2="125" y2="250" class="a" marker-end="url(#ah)"/><text x="125.0" y="285.0" class="l">PART_OF</text><line x1="590" y1="240" x2="210" y2="350" class="a" stroke-dasharray="5 4" marker-end="url(#ah)"/><text x="400.0" y="290.0" class="l">MENTIONED_IN (provenance)</text><path d="M760,205 C820,170 820,250 760,235" class="a" fill="none" marker-end="url(#ah)"/><text x="800" y="205" class="l">REFERS_TO</text><text x="840" y="300" class="lane">FUTURE EXTENSIONS</text><rect x="820" y="315" width="150" height="40" rx="8" class="ext"/><text x="895.0" y="335.0" class="t">Site / Line</text><rect x="820" y="365" width="150" height="40" rx="8" class="ext"/><text x="895.0" y="385.0" class="t">Work order (CMMS)</text><rect x="820" y="415" width="150" height="40" rx="8" class="ext"/><text x="895.0" y="435.0" class="t">Spare part / BOM</text><rect x="600" y="400" width="190" height="46" rx="8" class="ext"/><text x="695.0" y="423.0" class="t">Sensor tag / alarm (SCADA)</text><rect x="330" y="400" width="190" height="46" rx="8" class="ext"/><text x="425.0" y="423.0" class="t">Incident / fix outcome</text></svg>
+<table><thead><tr><th>Entity</th><th>Business meaning</th><th>Key / properties</th><th>Example</th></tr></thead><tbody>
+<tr><td>Equipment</td><td>Asset type / product family</td><td>id</td><td>XD-200</td></tr>
+<tr><td>FaultCode</td><td>Failure mode as reported by the asset (alarm/trip)</td><td>family:code, name, severity, description</td><td>XD-200:F0002 DC link overvoltage (Trip)</td></tr>
+<tr><td>Cause</td><td>Failure cause / root cause (FMEA "cause")</td><td>text, shared across faults when identical</td><td>Insulation failure in the motor cable or windings</td></tr>
+<tr><td>Procedure</td><td>Maintenance task / work instruction (named PR-xx, or inline action)</td><td>title, steps[], kind</td><td>PR-03 Motor insulation check (5 steps)</td></tr>
+<tr><td>Parameter</td><td>Configuration item / setpoint</td><td>family:Px.xx, name, description</td><td>P2.04 Deceleration time, default 5.0 s</td></tr>
+<tr><td>Manual, Chunk</td><td>Controlled document and its evidence passages</td><td>page_start, page_end, section</td><td>xd200-007-389123, p.2</td></tr>
+</tbody></table>
+<p class="cap">Relationships carry provenance (<code>chunk_ids</code>) and, for RESOLVED_BY, the verbatim corrective action. The dashed nodes are natural extensions: linking SCADA alarm tags to FaultCode, CMMS work orders and their outcomes to Procedure, and spare parts to steps would turn the graph into a closed-loop reliability model.</p></section>
+
+<section id="usecases"><h2>Use cases</h2><div class="grid">
+<div class="card"><b>Field technician troubleshooting</b><div class="who">Technician at the cabinet</div>Fault code or symptom → ranked causes, exact procedure steps, parameters, safety steps, page citations.<div class="kpi">KPI: MTTR, first-time-fix rate</div></div><div class="card"><b>Remote / OEM support desk</b><div class="who">Service engineer</div>Same answers for every caller, across product lines; the clarify step stops F0007-type mix-ups between drive families.<div class="kpi">KPI: Escalations, call handling time</div></div><div class="card"><b>Maintenance planning (CMMS)</b><div class="who">Planner</div>get_fault returns causes → procedures → parameters as structured JSON, ready to pre-fill a work order with steps and spare parts (e.g. XD2-FAN-01).<div class="kpi">KPI: Planned vs unplanned work</div></div><div class="card"><b>Reliability engineering / FMEA</b><div class="who">Reliability engineer</div>Cypher over the graph: shared root causes across faults, procedures with the widest coverage, families with the most trip-type faults.<div class="kpi">KPI: Repeat failures, MTBF</div></div><div class="card"><b>Multi-vendor fleet harmonisation</b><div class="who">Fleet / asset manager</div>Family-namespaced codes make overlaps visible; the same cause can be compared across drive families.<div class="kpi">KPI: Training effort, misdiagnosis rate</div></div><div class="card"><b>Training and onboarding</b><div class="who">New technicians</div>Conversational walkthroughs with citations back to the manual page; history-aware follow-ups.<div class="kpi">KPI: Time to competence</div></div><div class="card"><b>Safety and audit trail</b><div class="who">HSE / quality</div>Every answer cites chunk ids with page numbers; isolation steps are surfaced before procedures; read-only access to the knowledge base.<div class="kpi">KPI: Audit findings</div></div><div class="card"><b>Engineering copilots</b><div class="who">Controls engineers</div>MCP server lets Claude Desktop / Cursor query manuals and the graph while writing PLC or commissioning docs.<div class="kpi">KPI: Lookup time</div></div>
+</div></section>
+
+<section id="arch"><h2>Architecture</h2><p>Ingestion runs once per manual and fills three stores; the query path fuses them. The JSON in-memory graph is a drop-in replacement for Neo4j when Docker is not available.</p><svg viewBox="0 0 1000 430" role="img" aria-label="Architecture: ingestion and query pipelines" class="dia"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker></defs><text x="20" y="24" class="lane">INGESTION (offline, once per manual)</text><rect x="20" y="40" width="130" height="56" rx="8" class="b"/><text x="85.0" y="62.0" class="t">PDF manuals</text><text x="85.0" y="79.0" class="s">vendor docs</text><rect x="180" y="40" width="150" height="56" rx="8" class="b"/><text x="255.0" y="62.0" class="t">Parse</text><text x="255.0" y="79.0" class="s">headers, pages</text><rect x="360" y="40" width="150" height="56" rx="8" class="b"/><text x="435.0" y="62.0" class="t">Chunk</text><text x="435.0" y="79.0" class="s">fault / procedure</text><rect x="540" y="40" width="150" height="56" rx="8" class="b"/><text x="615.0" y="62.0" class="t">Extract</text><text x="615.0" y="79.0" class="s">rules | LLM + grounding</text><rect x="720" y="40" width="160" height="56" rx="8" class="b"/><text x="800.0" y="62.0" class="t">Normalize</text><text x="800.0" y="79.0" class="s">ids, entity resolution</text><line x1="150" y1="68" x2="180" y2="68" class="a" marker-end="url(#ah)"/><line x1="330" y1="68" x2="360" y2="68" class="a" marker-end="url(#ah)"/><line x1="510" y1="68" x2="540" y2="68" class="a" marker-end="url(#ah)"/><line x1="690" y1="68" x2="720" y2="68" class="a" marker-end="url(#ah)"/><rect x="560" y="150" width="130" height="50" rx="8" class="st"/><text x="625.0" y="175.0" class="t">Neo4j graph</text><rect x="710" y="150" width="130" height="50" rx="8" class="st"/><text x="775.0" y="169.0" class="t">ChromaDB</text><text x="775.0" y="186.0" class="s">chunks + profiles</text><rect x="860" y="150" width="120" height="50" rx="8" class="st"/><text x="920.0" y="175.0" class="t">BM25 index</text><line x1="800" y1="96" x2="625" y2="150" class="a" marker-end="url(#ah)"/><line x1="435" y1="96" x2="775" y2="150" class="a" marker-end="url(#ah)"/><line x1="435" y1="96" x2="920" y2="150" class="a" marker-end="url(#ah)"/><text x="20" y="250" class="lane">QUERY (per question)</text><rect x="20" y="270" width="120" height="56" rx="8" class="b"/><text x="80.0" y="292.0" class="t">Technician</text><text x="80.0" y="309.0" class="s">chat / API / MCP</text><rect x="165" y="270" width="140" height="56" rx="8" class="b"/><text x="235.0" y="292.0" class="t">Contextualize</text><text x="235.0" y="309.0" class="s">rewrite + expand</text><rect x="330" y="270" width="150" height="56" rx="8" class="b"/><text x="405.0" y="292.0" class="t">Hybrid retrieve</text><text x="405.0" y="309.0" class="s">graph+BM25+vector</text><rect x="505" y="270" width="120" height="56" rx="8" class="b"/><text x="565.0" y="292.0" class="t">RRF + rerank</text><text x="565.0" y="309.0" class="s">cross-encoder</text><rect x="650" y="270" width="130" height="56" rx="8" class="b"/><text x="715.0" y="292.0" class="t">Pack context</text><text x="715.0" y="309.0" class="s">token budget</text><rect x="805" y="270" width="170" height="56" rx="8" class="b"/><text x="890.0" y="292.0" class="t">Answer + citations</text><text x="890.0" y="309.0" class="s">LLM or offline</text><line x1="140" y1="298" x2="165" y2="298" class="a" marker-end="url(#ah)"/><line x1="305" y1="298" x2="330" y2="298" class="a" marker-end="url(#ah)"/><line x1="480" y1="298" x2="505" y2="298" class="a" marker-end="url(#ah)"/><line x1="625" y1="298" x2="650" y2="298" class="a" marker-end="url(#ah)"/><line x1="780" y1="298" x2="805" y2="298" class="a" marker-end="url(#ah)"/><line x1="405" y1="270" x2="620" y2="200" class="a" stroke-dasharray="5 4" marker-end="url(#ah)"/><line x1="405" y1="270" x2="770" y2="200" class="a" stroke-dasharray="5 4" marker-end="url(#ah)"/><line x1="405" y1="270" x2="915" y2="200" class="a" stroke-dasharray="5 4" marker-end="url(#ah)"/><rect x="805" y="360" width="170" height="50" rx="8" class="st"/><text x="890.0" y="379.0" class="t">SQLite checkpoints</text><text x="890.0" y="396.0" class="s">memory per thread</text><line x1="890" y1="326" x2="890" y2="360" class="a" marker-end="url(#ah)"/><rect x="330" y="360" width="150" height="50" rx="8" class="warn"/><text x="405.0" y="379.0" class="t">Clarify</text><text x="405.0" y="396.0" class="s">which drive?</text><line x1="405" y1="326" x2="405" y2="360" class="a" marker-end="url(#ah)"/><text x="405.0" y="338.0" class="l">ambiguous code</text></svg></section>
+
+<section id="s1"><h2>Step 1: Source manuals → PDF</h2><p>Real vendor manuals are PDFs with running headers, footers and page breaks in the middle of fault entries. The demo corpus (two fictional drives, XD-200 and XD-700) is rendered into PDFs that have exactly those problems, so the parser is tested against realistic input.</p><svg viewBox="0 0 1000 150" role="img" aria-label="Ingestion steps" class="dia"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker></defs><rect x="10" y="45" width="150" height="60" rx="8" class="b"/><text x="85.0" y="69.0" class="t">1 Render/collect</text><text x="85.0" y="86.0" class="s">PDF</text><rect x="185" y="45" width="150" height="60" rx="8" class="b"/><text x="260.0" y="69.0" class="t">2 Parse</text><text x="260.0" y="86.0" class="s">logical lines</text><rect x="360" y="45" width="150" height="60" rx="8" class="b"/><text x="435.0" y="69.0" class="t">3 Chunk</text><text x="435.0" y="86.0" class="s">+ context header</text><rect x="535" y="45" width="150" height="60" rx="8" class="b"/><text x="610.0" y="69.0" class="t">4 Extract</text><text x="610.0" y="86.0" class="s">schema JSON</text><rect x="710" y="45" width="130" height="60" rx="8" class="b"/><text x="775.0" y="69.0" class="t">5 Graph</text><text x="775.0" y="86.0" class="s">MERGE</text><rect x="865" y="45" width="125" height="60" rx="8" class="b"/><text x="927.5" y="69.0" class="t">6 Index</text><text x="927.5" y="86.0" class="s">Chroma, BM25</text><line x1="160" y1="75" x2="185" y2="75" class="a" marker-end="url(#ah)"/><line x1="335" y1="75" x2="360" y2="75" class="a" marker-end="url(#ah)"/><line x1="510" y1="75" x2="535" y2="75" class="a" marker-end="url(#ah)"/><line x1="685" y1="75" x2="710" y2="75" class="a" marker-end="url(#ah)"/><line x1="840" y1="75" x2="865" y2="75" class="a" marker-end="url(#ah)"/></svg>
+<p class="cap">Raw text of page 2 as PyMuPDF returns it (note the header and footer lines):</p><pre class="out ">ExampleDrive XD-200 Series Hardware and Troubleshooting Manual  | XD200-TM-01 Rev C
+
+
+Action: Perform procedure PR-05 Mechanical load inspection.
+
+F0002 DC link overvoltage
+...
+
+
+ExampleDrive confidential demo data - Page 2</pre></section><section id="s2"><h2>Step 2: Parse into logical lines with page numbers</h2><p>Headers/footers are removed by frequency (only in the top/bottom zone, so repeated safety steps survive), hyphenation is undone, wrapped lines are re-joined unless the next line starts a structural element, and every line keeps its page number for provenance.</p>
+<p class="cap">Family <b>XD-200</b> detected from PDF metadata, 142 logical lines. Sample:</p><pre class="out ">p1: Cause: Short circuit or insulation failure in the motor cable or motor windings.
+p1: Action: Perform procedure PR-03 Motor insulation check.
+p1: Cause: Motor is stalled or the driven machine is mechanically jammed.
+p2: Action: Perform procedure PR-05 Mechanical load inspection.
+p2: F0002 DC link overvoltage
+p2: Severity: Trip
+p2: Description: The DC link voltage exceeded 830 V DC.
+p2: Cause: Deceleration time is too short for the load inertia.</pre></section><section id="s3"><h2>Step 3: Structure-aware chunking</h2><p>One chunk per fault entry, per procedure and per numbered section. Each chunk starts with a context header ([family | section]) so it is still self-explanatory when retrieved alone. Chunk ids are content hashes, stable across runs.</p>
+<p class="cap">24 chunks for the XD-200 manual:</p><table><thead><tr><th>id</th><th>kind</th><th>pages</th><th>section</th></tr></thead><tbody><tr><td>xd200-000-4c4305</td><td>section</td><td>1-1</td><td>Front matter</td></tr><tr><td>xd200-001-18bff7</td><td>section</td><td>1-1</td><td>1 Introduction</td></tr><tr><td>xd200-002-797246</td><td>section</td><td>1-1</td><td>2 Safety Instructions</td></tr><tr><td>xd200-003-b14555</td><td>section</td><td>1-1</td><td>3 Technical Data</td></tr><tr><td>xd200-004-9e8836</td><td>section</td><td>1-1</td><td>4 Parameters Relevant to Troubleshooting</td></tr><tr><td>xd200-005-924a5d</td><td>section</td><td>1-1</td><td>5 Reading Fault Codes</td></tr><tr><td>xd200-006-1d7fcf</td><td>fault</td><td>1-2</td><td>6 Fault List &gt; F0001 Overcurrent</td></tr><tr><td>xd200-007-389123</td><td>fault</td><td>2-2</td><td>6 Fault List &gt; F0002 DC link overvoltage</td></tr><tr><td>xd200-008-927e7b</td><td>fault</td><td>2-2</td><td>6 Fault List &gt; F0003 DC link undervoltage</td></tr><tr><td>xd200-009-af9c75</td><td>fault</td><td>2-2</td><td>6 Fault List &gt; F0004 Ground fault</td></tr><tr><td>xd200-010-5e1766</td><td>fault</td><td>2-2</td><td>6 Fault List &gt; F0005 Drive overtemperature</td></tr><tr><td>xd200-011-75ecd1</td><td>fault</td><td>2-2</td><td>6 Fault List &gt; F0006 Motor overload</td></tr><tr><td>xd200-012-be49f4</td><td>fault</td><td>3-3</td><td>6 Fault List &gt; F0007 Braking resistor fault</td></tr><tr><td>xd200-013-96372e</td><td>fault</td><td>3-3</td><td>6 Fault List &gt; F0008 Input phase loss</td></tr><tr><td>xd200-014-6a84e1</td><td>fault</td><td>3-3</td><td>6 Fault List &gt; F0009 Fieldbus communication loss</td></tr><tr><td>xd200-015-6d237a</td><td>fault</td><td>3-3</td><td>6 Fault List &gt; F0010 Motor phase loss</td></tr><tr><td>xd200-016-c65ff5</td><td>procedure</td><td>3-3</td><td>7 Maintenance Procedures &gt; PR-01 Supply voltage check</td></tr><tr><td>xd200-017-cf4de8</td><td>procedure</td><td>3-3</td><td>7 Maintenance Procedures &gt; PR-02 Terminal torque check</td></tr><tr><td>xd200-018-b008eb</td><td>procedure</td><td>3-4</td><td>7 Maintenance Procedures &gt; PR-03 Motor insulation check</td></tr><tr><td>xd200-019-16a33d</td><td>procedure</td><td>4-4</td><td>7 Maintenance Procedures &gt; PR-04 Braking resistor check</td></tr><tr><td>xd200-020-dd1f7e</td><td>procedure</td><td>4-4</td><td>7 Maintenance Procedures &gt; PR-05 Mechanical load inspection</td></tr><tr><td>xd200-021-68c9d2</td><td>procedure</td><td>4-4</td><td>7 Maintenance Procedures &gt; PR-06 Cooling fan replacement</td></tr><tr><td>xd200-022-cedd9f</td><td>procedure</td><td>4-4</td><td>7 Maintenance Procedures &gt; PR-07 Heatsink cleaning</td></tr><tr><td>xd200-023-99fb8e</td><td>procedure</td><td>4-4</td><td>7 Maintenance Procedures &gt; PR-08 Fieldbus cable check</td></tr></tbody></table><p class='cap'>Chunk text for F0002:</p><pre class="out ">[XD-200 | 6 Fault List &gt; F0002 DC link overvoltage]
+F0002 DC link overvoltage
+Severity: Trip
+Description: The DC link voltage exceeded 830 V DC.
+Cause: Deceleration time is too short for the load inertia.
+Action: Increase the deceleration time in parameter P2.04 and verify that the overvoltage controller P3.10 is enabled.
+Cause: Overhauling or regenerative load without a braking resistor.
+Action: Perform procedure PR-04 Braking resistor check and install a braking resistor if none is fitted.
+Cause: Supply voltage is too high or contains transients.
+Action: Perform procedure PR-01 Supply voltage check.</pre></section><section id="s4"><h2>Step 4: Knowledge extraction (schema-constrained)</h2><p>The same Pydantic schema is filled either by the rule extractor (offline, exact on this layout) or by an LLM in JSON mode. LLM output is grounded: every cause, action and step must be found in the chunk text or it is dropped. On the demo corpus the Azure gpt-4.1-mini extractor produced the same 38 fault→cause→procedure triples as the rules.</p>
+<p class="cap">Extraction for the F0002 chunk:</p><pre class="out ">{
+  &quot;faults&quot;: [
+    {
+      &quot;code&quot;: &quot;F0002&quot;,
+      &quot;name&quot;: &quot;DC link overvoltage&quot;,
+      &quot;severity&quot;: &quot;Trip&quot;,
+      &quot;description&quot;: &quot;The DC link voltage exceeded 830 V DC.&quot;,
+      &quot;causes&quot;: [
+        {
+          &quot;text&quot;: &quot;Deceleration time is too short for the load inertia.&quot;,
+          &quot;actions&quot;: [
+            &quot;Increase the deceleration time in parameter P2.04 and verify that the overvoltage controller P3.10 is enabled.&quot;
+          ]
+        },
+        {
+          &quot;text&quot;: &quot;Overhauling or regenerative load without a braking resistor.&quot;,
+          &quot;actions&quot;: [
+            &quot;Perform procedure PR-04 Braking resistor check and install a braking resistor if none is fitted.&quot;
+          ]
+        },
+        {
+          &quot;text&quot;: &quot;Supply voltage is too high or contains transients.&quot;,
+          &quot;actions&quot;: [
+            &quot;Perform procedure PR-01 Supply voltage check.&quot;
+          ]
+        }
+      ]
+    }
+  ],
+  &quot;procedures&quot;: [],
+  &quot;parameters&quot;: []
+}</pre></section><section id="s5"><h2>Step 5: Build the knowledge graph</h2><p>Identifiers are canonicalized (F2 → F0002) and namespaced by family (XD-200:F0002). Causes are merged only when their content words agree, so &#x27;Acceleration time is too short&#x27; never merges with &#x27;Deceleration time is too short&#x27;. Every node and edge stores the chunk ids it came from. Neo4j loading is batched UNWIND … MERGE, idempotent.</p>
+<p class="cap">Graph statistics and the rendered fault card for XD-200:F0002 (every line cites its source chunk):</p><pre class="out ">{
+  &quot;backend&quot;: &quot;neo4j&quot;,
+  &quot;FaultCode&quot;: 17,
+  &quot;Cause&quot;: 36,
+  &quot;Procedure&quot;: 29,
+  &quot;Equipment&quot;: 2,
+  &quot;Manual&quot;: 2,
+  &quot;Chunk&quot;: 40,
+  &quot;Parameter&quot;: 14,
+  &quot;relationships&quot;: 281
+}</pre><pre class="out ">[XD-200] F0002 DC link overvoltage (severity: Trip): The DC link voltage exceeded 830 V DC. [xd200-007-389123]
+  Cause 1: Deceleration time is too short for the load inertia
+    Action: Increase the deceleration time in parameter P2.04 and verify that the overvoltage controller P3.10 is enabled [xd200-007-389123]
+      Parameter P3.10 Overvoltage controller: Enables automatic extension of the deceleration ramp when the DC link voltage rises. 0 = disabled, 1 = enabled. Default 1. [xd200-004-9e8836]
+      Parameter P2.04 Deceleration time: Time to decelerate from maximum frequency to 0 Hz. Default 5.0 s. [xd200-004-9e8836]
+  Cause 2: Overhauling or regenerative load without a braking resistor
+    Action: Perform procedure PR-04 Braking resistor check and install a braking resistor if none is fitted
+      Procedure PR-04 Braking resistor check: (1) Disconnect the supply, wait 5 minutes and verify that the DC link voltage is below 50 V DC (2) Disconnect the braking resistor from terminals R+ and R- (3) Measure the resistance and compare it with the minimum value in the braking resistor table of the installation manual (4) Check the resistor cable for damage and the resistor for signs of overheating (5) Reconnect the resistor and verify that the brake chopper is enabled [xd200-019-16a33d]
+  Cause 3: Supply voltage is too high or contains transients
+    Action: Perform procedure PR-01 Supply voltage check
+      Procedure PR-01 Supply voltage check: (1) Measure the line-to-line voltage at the drive input terminals L1, L2 and L3 with a true RMS multimeter while the drive is idle (2) Verify that all three voltages are within 380 to 480 V AC and that the imbalance is below 3 percent (3) Check the supply fuses and replace any blown fuse with the type listed in the installation manual (4) If transients are suspected, record the supply with a power quality analyser for at least 24 hours [xd200-016-c65ff5]</pre></section><section id="s6"><h2>Step 6: Indexes</h2><p>Chunks are embedded locally (fastembed, BAAI/bge-small-en-v1.5, ONNX) into ChromaDB; one &#x27;fault profile&#x27; per fault is embedded into a second collection for semantic entity linking; BM25 uses a tokenizer that keeps P2.04, PR-03 and XD-200 intact and adds canonical fault codes.</p>
+</section><section id="s7"><h2>Step 7: Hybrid retrieval</h2><p>Graph, BM25 and vector rankings are fused with Reciprocal Rank Fusion, reranked with a cross-encoder, and the top graph hits are pinned when the entity link is trustworthy (identifier or confident semantic match). The PR-03 procedure chunk is found through Cause → RESOLVED_BY → Procedure even though it never mentions F0001.</p><svg viewBox="0 0 1000 250" role="img" aria-label="Hybrid retrieval funnel" class="dia"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker></defs><rect x="20" y="20" width="220" height="56" rx="8" class="b"/><text x="130.0" y="42.0" class="t">Graph retriever</text><text x="130.0" y="59.0" class="s">entity link → traverse</text><rect x="20" y="96" width="220" height="56" rx="8" class="b"/><text x="130.0" y="118.0" class="t">BM25</text><text x="130.0" y="135.0" class="s">identifier-aware tokens</text><rect x="20" y="172" width="220" height="56" rx="8" class="b"/><text x="130.0" y="194.0" class="t">Vector (Chroma)</text><text x="130.0" y="211.0" class="s">bge-small, family filter</text><rect x="320" y="80" width="180" height="80" rx="8" class="b"/><text x="410.0" y="114.0" class="t">RRF fusion</text><text x="410.0" y="131.0" class="s">Σ w / (60 + rank)</text><rect x="570" y="80" width="180" height="80" rx="8" class="b"/><text x="660.0" y="114.0" class="t">Cross-encoder</text><text x="660.0" y="131.0" class="s">MiniLM on top 20</text><rect x="810" y="80" width="170" height="80" rx="8" class="b"/><text x="895.0" y="114.0" class="t">Graph quota</text><text x="895.0" y="131.0" class="s">pin top-2 graph hits</text><line x1="240" y1="48" x2="320" y2="105" class="a" marker-end="url(#ah)"/><line x1="240" y1="124" x2="320" y2="120" class="a" marker-end="url(#ah)"/><line x1="240" y1="200" x2="320" y2="135" class="a" marker-end="url(#ah)"/><line x1="500" y1="120" x2="570" y2="120" class="a" marker-end="url(#ah)"/><line x1="750" y1="120" x2="810" y2="120" class="a" marker-end="url(#ah)"/></svg>
+<p class="cap">Query <code>XD-200 F0001 cable insulation</code>: family [&#x27;XD-200&#x27;], linked by <b>identifier</b>. Ranks per retriever and final cross-encoder score:</p><table><thead><tr><th>id</th><th>section</th><th>ranks</th><th>rerank</th></tr></thead><tbody><tr><td>xd200-009-af9c75</td><td>6 Fault List &gt; F0004 Ground fault</td><td>bm25:3, vector:10</td><td>5.47</td></tr><tr><td>xd200-006-1d7fcf</td><td>6 Fault List &gt; F0001 Overcurrent</td><td>graph:1, bm25:1, vector:14</td><td>5.26</td></tr><tr><td>xd200-015-6d237a</td><td>6 Fault List &gt; F0010 Motor phase loss</td><td>bm25:5, vector:16</td><td>5.12</td></tr><tr><td>xd200-018-b008eb</td><td>7 Maintenance Procedures &gt; PR-03 Motor insulation check</td><td>graph:2, bm25:2, vector:2</td><td>4.54</td></tr><tr><td>xd200-001-18bff7</td><td>1 Introduction</td><td>bm25:11, vector:1</td><td>3.88</td></tr><tr><td>xd200-002-797246</td><td>2 Safety Instructions</td><td>bm25:4, vector:4</td><td>3.22</td></tr></tbody></table><p class='cap'>Same aggregation question in each mode ("Which XD-200 faults can be caused by insulation failure in the motor cable?"). Note the naive baselines pull XD-700 sections (section numbers 4/5) into an XD-200 answer:</p><table><thead><tr><th>mode</th><th>sections</th></tr></thead><tbody><tr><td>vector</td><td>6 Fault List &gt; F0010 Motor phase loss | 7 Maintenance Procedures &gt; PR-03 Motor insulation check | 6 Fault List &gt; F0001 Overcurrent | 4 Fault List &gt; F0004 Ground fault | 1 Introduction | 6 Fault List &gt; F0004 Ground fault</td></tr><tr><td>bm25</td><td>6 Fault List &gt; F0004 Ground fault | 4 Fault List &gt; F0004 Ground fault | 6 Fault List &gt; F0001 Overcurrent | 4 Fault List &gt; F0001 Overcurrent | 7 Maintenance Procedures &gt; PR-03 Motor insulation check | 5 Maintenance Procedures &gt; PR-03 Motor insulation check</td></tr><tr><td>graph</td><td>6 Fault List &gt; F0004 Ground fault | 7 Maintenance Procedures &gt; PR-03 Motor insulation check | 6 Fault List &gt; F0001 Overcurrent | 7 Maintenance Procedures &gt; PR-05 Mechanical load inspection | 4 Parameters Relevant to Troubleshooting | 6 Fault List &gt; F0010 Motor phase loss</td></tr><tr><td>hybrid</td><td>6 Fault List &gt; F0004 Ground fault | 6 Fault List &gt; F0001 Overcurrent | 6 Fault List &gt; F0010 Motor phase loss | 7 Maintenance Procedures &gt; PR-03 Motor insulation check | 2 Safety Instructions | 6 Fault List &gt; F0007 Braking resistor fault</td></tr></tbody></table></section><section id="s8"><h2>Step 8: Agent conversation (LangGraph + memory)</h2><p>The agent rewrites follow-ups, asks for clarification when a code is ambiguous across families, packs context into a token budget (graph facts first), answers with citations, and folds old turns into a summary. State is checkpointed per thread_id.</p><svg viewBox="0 0 1000 230" role="img" aria-label="LangGraph agent" class="dia"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker></defs><rect x="10" y="80" width="90" height="50" rx="8" class="b"/><text x="55.0" y="105.0" class="t">START</text><rect x="130" y="80" width="140" height="50" rx="8" class="b"/><text x="200.0" y="105.0" class="t">contextualize</text><rect x="300" y="80" width="110" height="50" rx="8" class="b"/><text x="355.0" y="105.0" class="t">retrieve</text><rect x="450" y="20" width="130" height="50" rx="8" class="warn"/><text x="515.0" y="45.0" class="t">clarify</text><rect x="450" y="140" width="140" height="50" rx="8" class="b"/><text x="520.0" y="165.0" class="t">pack_context</text><rect x="620" y="140" width="120" height="50" rx="8" class="b"/><text x="680.0" y="165.0" class="t">generate</text><rect x="780" y="80" width="120" height="50" rx="8" class="b"/><text x="840.0" y="105.0" class="t">remember</text><rect x="920" y="80" width="70" height="50" rx="8" class="b"/><text x="955.0" y="105.0" class="t">END</text><line x1="100" y1="105" x2="130" y2="105" class="a" marker-end="url(#ah)"/><line x1="270" y1="105" x2="300" y2="105" class="a" marker-end="url(#ah)"/><line x1="410" y1="95" x2="450" y2="50" class="a" marker-end="url(#ah)"/><text x="430.0" y="67.5" class="l">ambiguous</text><line x1="410" y1="115" x2="450" y2="160" class="a" marker-end="url(#ah)"/><line x1="590" y1="165" x2="620" y2="165" class="a" marker-end="url(#ah)"/><line x1="740" y1="160" x2="780" y2="120" class="a" marker-end="url(#ah)"/><line x1="580" y1="45" x2="780" y2="95" class="a" marker-end="url(#ah)"/><line x1="900" y1="105" x2="920" y2="105" class="a" marker-end="url(#ah)"/><text x="500" y="222" class="l">State persisted after every node per thread_id (SqliteSaver)</text></svg>
+<p class="cap">Two real conversations (offline mode, deterministic answers):</p><div class='turn'><div class='q'>👷 What does F0007 mean?</div><div class='meta'>standalone: What does F0007 mean? · active faults: XD-200:F0007, XD-700:F0007</div><pre class="out ">Fault code F0007 means different things on different drives:
+- [XD-200] F0007 Braking resistor fault (severity: Trip): The brake chopper detected an open circuit or overcurrent in the braking resistor circuit. [xd200-012-be49f4]
+- [XD-700] F0007 Encoder signal loss (severity: Trip): The encoder A or B channel signal was lost or is outside the valid range. [xd700-008-8f59c1]
+Which drive are you working on? (e.g. XD-200 or XD-700)</pre></div><div class='turn'><div class='q'>👷 XD-700</div><div class='meta'>standalone: What does F0007 mean? (XD-700) · active faults: XD-700:F0007</div><pre class="out ">[XD-700] F0007 Encoder signal loss (severity: Trip): The encoder A or B channel signal was lost or is outside the valid range. [xd700-008-8f59c1]
+  Cause 1: The pulses per revolution setting is wrong
+    Action: Set parameter P7.05 to the value on the encoder nameplate [xd700-008-8f59c1]
+      Parameter P7.05 Encoder pulses per revolution: Must match the encoder nameplate. [xd700-003-78a357]
+  Cause 2: The encoder cable is damaged or its shield is not earthed
+    Action: Perform procedure PR-10 Encoder cable check
+      Procedure PR-10 Encoder cable check: (1) Check the encoder connector for bent pins and corrosion (2) Verify that the cable shield is clamped 360 degrees to earth at the drive end (3) Measure the A, B and supply signals with an oscilloscope while rotating the motor slowly (4) Route the encoder cable at least 30 cm away from motor power cables [xd700-013-ce7722]
+  Cause 3: The encoder supply voltage does not match the encoder type
+    Action: Set parameter P7.02 to the voltage on the encoder nameplate [xd700-008-8f59c1]
+      Parameter P7.02 Encoder supply voltage: 5 V  …</pre></div><div class='turn'><div class='q'>👷 My XD-200 trips with F0002 when the conveyor stops</div><div class='meta'>standalone: My XD-200 trips with F0002 when the conveyor stops · active faults: XD-200:F0002</div><pre class="out ">[XD-200] F0002 DC link overvoltage (severity: Trip): The DC link voltage exceeded 830 V DC. [xd200-007-389123]
+  Cause 1: Deceleration time is too short for the load inertia
+    Action: Increase the deceleration time in parameter P2.04 and verify that the overvoltage controller P3.10 is enabled [xd200-007-389123]
+      Parameter P3.10 Overvoltage controller: Enables automatic extension of the deceleration ramp when the DC link voltage rises. 0 = disabled, 1 = enabled. Default 1. [xd200-004-9e8836]
+      Parameter P2.04 Deceleration time: Time to decelerate from maximum frequency to 0 Hz. Default 5.0 s. [xd200-004-9e8836]
+  Cause 2: Overhauling or regenerative load without a braking resistor
+    Action: Perform procedure PR-04 Braking resistor check and install a braking resistor if none is fitted
+      Procedure PR-04 Braking resistor check: (1) Disconnect the supply, wait 5 minutes and verify that the DC link voltage is below 50 V DC (2) Disconnect the braking resistor from terminals R+ and R- (3) Measure the resistance and compare it with the minimum value in the braking resistor t …</pre></div><div class='turn'><div class='q'>👷 I already increased the deceleration time but it still trips. What next?</div><div class='meta'>standalone: I already increased the deceleration time but it still trips. What next? (context: XD-200 F0002) · active faults: XD-200:F0002 · tried: increased the deceleration time</div><pre class="out ">[XD-200] F0002 DC link overvoltage (severity: Trip): The DC link voltage exceeded 830 V DC. [xd200-007-389123]
+  Cause 1: Deceleration time is too short for the load inertia
+    Action: Increase the deceleration time in parameter P2.04 and verify that the overvoltage controller P3.10 is enabled [xd200-007-389123]  (already tried - skip)
+      Parameter P3.10 Overvoltage controller: Enables automatic extension of the deceleration ramp when the DC link voltage rises. 0 = disabled, 1 = enabled. Default 1. [xd200-004-9e8836]
+      Parameter P2.04 Deceleration time: Time to decelerate from maximum frequency to 0 Hz. Default 5.0 s. [xd200-004-9e8836]
+  Cause 2: Overhauling or regenerative load without a braking resistor
+    Action: Perform procedure PR-04 Braking resistor check and install a braking resistor if none is fitted
+      Procedure PR-04 Braking resistor check: (1) Disconnect the supply, wait 5 minutes and verify that the DC link voltage is below 50 V DC (2) Disconnect the braking resistor from terminals R+ and R- (3) Measure the resistance and compare it with the minimum value i …</pre></div><p class='cap'>Same scenario with Azure OpenAI gpt-4.1-mini (query expansion bridges "flywheel" → deceleration / DC link overvoltage; follow-up skips what was tried):</p><pre class="out llm">The fault you are experiencing when ramping down a heavy flywheel quickly is likely the F0002 DC link
+overvoltage fault. This occurs because the DC link voltage exceeded 830 V DC due to the regenerative
+energy from the flywheel during rapid deceleration.
+
+To prevent this fault, you should:
+1. Increase the deceleration time in parameter P2.04 to allow a slower ramp down ...
+2. Verify that the overvoltage controller in parameter P3.10 is enabled (set to 1) ...
+3. If the load is regenerative and no braking resistor is installed, perform procedure PR-04
+   Braking resistor check and install a braking resistor if none is fitted.
+[xd200-007-389123], [xd200-004-9e8836]
+
+-- follow-up: &quot;I already increased the deceleration time and the overvoltage controller is on, it still trips.&quot;
+Since you already increased the deceleration time (P2.04) and enabled the overvoltage controller (P3.10),
+the next likely cause is an overhauling or regenerative load without a braking resistor.
+Next step: perform procedure PR-04 Braking resistor check ... [xd200-007-389123, xd200-019-16a33d]</pre></section><section id="s9"><h2>Step 9: Interfaces: CLI, FastAPI, MCP</h2><p>The same Services container powers the CLI, the FastAPI app (/chat, /search, /faults, /cypher, /ingest) and an MCP server with six read-only tools (troubleshoot, search_manuals, get_fault, list_equipment, graph_schema, run_cypher) for Claude Desktop and Cursor.</p><svg viewBox="0 0 1000 120" role="img" aria-label="Read-only Cypher defence in depth" class="dia"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahp"/></marker></defs><rect x="10" y="30" width="150" height="60" rx="8" class="b"/><text x="85.0" y="54.0" class="t">Cypher in</text><text x="85.0" y="71.0" class="s">from LLM / user</text><rect x="195" y="30" width="170" height="60" rx="8" class="b"/><text x="280.0" y="54.0" class="t">1 Static guard</text><text x="280.0" y="71.0" class="s">no writes, allow-list</text><rect x="400" y="30" width="170" height="60" rx="8" class="b"/><text x="485.0" y="54.0" class="t">2 EXPLAIN</text><text x="485.0" y="71.0" class="s">query_type == &#x27;r&#x27;</text><rect x="605" y="30" width="170" height="60" rx="8" class="b"/><text x="690.0" y="54.0" class="t">3 READ tx</text><text x="690.0" y="71.0" class="s">server refuses writes</text><rect x="810" y="30" width="180" height="60" rx="8" class="b"/><text x="900.0" y="54.0" class="t">4 Limits</text><text x="900.0" y="71.0" class="s">5 s timeout, 200 rows</text><line x1="160" y1="60" x2="195" y2="60" class="a" marker-end="url(#ah)"/><line x1="365" y1="60" x2="400" y2="60" class="a" marker-end="url(#ah)"/><line x1="570" y1="60" x2="605" y2="60" class="a" marker-end="url(#ah)"/><line x1="775" y1="60" x2="810" y2="60" class="a" marker-end="url(#ah)"/></svg>
+<p class="cap">Read-only Cypher, run on Neo4j through the guard: which faults share a cause?</p><pre class="out ">[
+  {
+    &quot;fault_a&quot;: &quot;XD-200:F0001&quot;,
+    &quot;fault_b&quot;: &quot;XD-200:F0004&quot;,
+    &quot;shared_cause&quot;: &quot;Short circuit or insulation failure in the motor cable or motor windings&quot;
+  },
+  {
+    &quot;fault_a&quot;: &quot;XD-700:F0001&quot;,
+    &quot;fault_b&quot;: &quot;XD-700:F0004&quot;,
+    &quot;shared_cause&quot;: &quot;Short circuit or insulation failure in the motor cable or motor windings&quot;
+  }
+]</pre><p class='cap'>Static guard decisions:</p><table><thead><tr><th>query</th><th>result</th></tr></thead><tbody><tr><td>MATCH (f:FaultCode) RETURN f.id LIMIT 5</td><td>allowed</td></tr><tr><td>MATCH (n) DETACH DELETE n</td><td>rejected: write/admin clause &#x27;DETACH&#x27; is not allowed; this endpoint is read-only</td></tr><tr><td>CALL apoc.meta.graph()</td><td>rejected: procedure &#x27;apoc.meta.graph&#x27; is not on the read-only allow-list</td></tr><tr><td>MATCH (c:Cause) WHERE c.text CONTAINS &#x27;set&#x27; RETURN c.text</td><td>allowed</td></tr></tbody></table></section><section id="s10"><h2>Step 10: Evaluation (deterministic metrics + RAGAS)</h2><p>18 questions with content-based evidence labels. Deterministic metrics run without any API key; RAGAS context recall, context precision and faithfulness were judged by gpt-4.1 on Azure.</p>
+<p class="cap">Latest benchmark (Azure run):</p><table><thead><tr><th>mode</th><th>evidence_recall</th><th>complete</th><th>mrr</th><th>context_recall</th><th>context_precision</th><th>faithfulness</th><th>avg_latency_s</th></tr></thead><tbody><tr><td>vector</td><td>0.806</td><td>0.722</td><td>0.747</td><td>0.87</td><td>0.681</td><td>0.931</td><td>3.426</td></tr><tr><td>bm25</td><td>0.972</td><td>0.944</td><td>0.972</td><td>0.944</td><td>0.961</td><td>0.898</td><td>3.156</td></tr><tr><td>graph</td><td>0.972</td><td>0.944</td><td>0.963</td><td>0.907</td><td>0.887</td><td>0.89</td><td>4.006</td></tr><tr><td>hybrid</td><td>1.0</td><td>1.0</td><td>0.963</td><td>1.0</td><td>0.829</td><td>0.913</td><td>6.592</td></tr></tbody></table><p class='cap'>Hybrid finds all evidence for every question and improves context recall over the vector-only baseline (0.87 → 1.00). Faithfulness did not improve (0.91 vs 0.93), and BM25 alone is strong on this small, consistent corpus.</p></section>
+
+<section id="workarounds"><h2>Problems hit and workarounds</h2>
+<table><thead><tr><th>problem</th><th>symptom</th><th>fix</th></tr></thead><tbody><tr><td>Same code, different meaning</td><td>F0007 is a braking-resistor fault on XD-200 and encoder loss on XD-700</td><td>Family-namespaced ids + clarify node</td></tr><tr><td>Fuzzy merge merged opposites</td><td>&#x27;Acceleration…&#x27; and &#x27;Deceleration time is too short&#x27; scored 97/100</td><td>Content-word set rule + fuzzy guard</td></tr><tr><td>Reranker drops multi-hop evidence</td><td>Procedure chunks share few words with the question</td><td>Graph quota, only for trusted links</td></tr><tr><td>Weak lexical entity links</td><td>&#x27;lost … motor&#x27; matched an unrelated F0002 cause</td><td>IDF scoring, link confidence, half weight in RRF</td></tr><tr><td>Symptoms without vocabulary</td><td>&#x27;flywheel&#x27;, &#x27;speed feedback&#x27; not in the manual</td><td>LLM query expansion (search_terms)</td></tr><tr><td>Identifiers split by tokenizers</td><td>P2.04 → p2, 04</td><td>Identifier-aware BM25 tokenizer</td></tr><tr><td>No read-only users in Neo4j Community</td><td>LLM-written Cypher could delete the graph</td><td>4-layer guard: regex, EXPLAIN, READ tx, limits</td></tr><tr><td>Header/footer noise vs real repeats</td><td>Safety step repeated on most pages</td><td>Only header/footer zones are candidates</td></tr><tr><td>Azure deployments ≠ model names</td><td>gpt-4.1-mini deployed as GPT35TURBO</td><td>Deployment-name settings, deployment listing API</td></tr><tr><td>RAGAS judge failures</td><td>Closed event loop, truncated judgments</td><td>One event loop, max_tokens 4096, --rescore</td></tr></tbody></table>
+<p class="cap">Full write-up with root causes: <code>docs/04-workarounds.md</code>.</p></section>
+
+<section id="stack"><h2>Technology stack and why</h2>
+<table><thead><tr><th>Layer</th><th>Choice</th><th>Why</th></tr></thead><tbody>
+<tr><td>Parsing</td><td>PyMuPDF</td><td>Fast, page-aware text with reading order</td></tr>
+<tr><td>Graph</td><td>Neo4j 5 Community (or JSON twin)</td><td>Typed traversal, full-text index, Cypher for analytics</td></tr>
+<tr><td>Vectors</td><td>ChromaDB + fastembed bge-small (ONNX)</td><td>Local, no GPU, no API key; OpenAI / Azure / Gemini embeddings optional</td></tr>
+<tr><td>Keywords</td><td>rank-bm25 with identifier-aware tokenizer</td><td>Exact codes and parameter numbers</td></tr>
+<tr><td>Fusion / rerank</td><td>RRF (k=60) + MS MARCO MiniLM cross-encoder</td><td>Score-free fusion; precise reranking of 20 candidates</td></tr>
+<tr><td>Agent</td><td>LangGraph + SqliteSaver</td><td>Explicit, testable control flow; durable memory per thread</td></tr>
+<tr><td>LLMs</td><td>OpenAI, Azure OpenAI, Gemini (or none)</td><td>Extraction, rewriting/expansion, answers; offline mode is deterministic</td></tr>
+<tr><td>Serving</td><td>FastAPI, MCP Python SDK 2.x</td><td>HTTP for apps; MCP for Claude Desktop / Cursor</td></tr>
+<tr><td>Evaluation</td><td>RAGAS 0.4 + deterministic metrics</td><td>LLM-judged quality plus reproducible CI metrics</td></tr>
+<tr><td>Ops</td><td>Docker Compose, uv, pytest</td><td>One-command Neo4j; reproducible env; 33 tests</td></tr>
+</tbody></table></section>
+
+<section id="run"><h2>How to run</h2>
+<pre class="out">uv venv --python 3.12 .venv && uv sync --extra dev --extra eval
+copy .env.example .env            # choose graph backend and LLM provider
+docker compose up -d neo4j        # or CG_GRAPH_BACKEND=memory
+uv run python scripts/make_sample_manuals.py
+uv run controlgraph ingest "data/manuals/*.pdf" --reset
+uv run controlgraph chat --thread demo
+uv run uvicorn controlgraph.api.app:app          # http://localhost:8000/docs
+uv run controlgraph bench --ragas                # needs an LLM provider
+uv run pytest</pre>
+<p class="cap">Demo manuals describe fictional products ("ExampleDrive"); drop your own PDFs into <code>data/manuals/</code>.</p></section>
+</main></div></body></html>

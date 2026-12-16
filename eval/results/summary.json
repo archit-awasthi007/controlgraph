@@ -1,0 +1,70 @@
+{
+ "vector": {
+  "evidence_recall": 0.806,
+  "complete": 0.722,
+  "mrr": 0.747,
+  "family_precision": 1,
+  "context_recall": 0.87,
+  "context_precision": 0.681,
+  "faithfulness": 0.931,
+  "by_type_complete": {
+   "aggregation": 0.5,
+   "disambiguation": 1.0,
+   "lookup": 0.75,
+   "multi_hop": 0.714,
+   "symptom": 0.75
+  },
+  "avg_latency_s": 3.426
+ },
+ "bm25": {
+  "evidence_recall": 0.972,
+  "complete": 0.944,
+  "mrr": 0.972,
+  "family_precision": 1,
+  "context_recall": 0.944,
+  "context_precision": 0.961,
+  "faithfulness": 0.898,
+  "by_type_complete": {
+   "aggregation": 1.0,
+   "disambiguation": 1.0,
+   "lookup": 1.0,
+   "multi_hop": 0.857,
+   "symptom": 1.0
+  },
+  "avg_latency_s": 3.156
+ },
+ "graph": {
+  "evidence_recall": 0.972,
+  "complete": 0.944,
+  "mrr": 0.963,
+  "family_precision": 1,
+  "context_recall": 0.907,
+  "context_precision": 0.887,
+  "faithfulness": 0.89,
+  "by_type_complete": {
+   "aggregation": 1.0,
+   "disambiguation": 1.0,
+   "lookup": 1.0,
+   "multi_hop": 1.0,
+   "symptom": 0.75
+  },
+  "avg_latency_s": 4.006
+ },
+ "hybrid": {
+  "evidence_recall": 1.0,
+  "complete": 1.0,
+  "mrr": 0.963,
+  "family_precision": 1,
+  "context_recall": 1.0,
+  "context_precision": 0.829,
+  "faithfulness": 0.913,
+  "by_type_complete": {
+   "aggregation": 1.0,
+   "disambiguation": 1.0,
+   "lookup": 1.0,
+   "multi_hop": 1.0,
+   "symptom": 1.0
+  },
+  "avg_latency_s": 6.592
+ }
+}

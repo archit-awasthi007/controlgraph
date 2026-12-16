@@ -1,0 +1,274 @@
+[
+ {
+  "id": "q01",
+  "type": "lookup",
+  "question": "What does fault F0004 mean on the XD-200?",
+  "reference": "F0004 is a ground fault: the sum of the three output phase currents is not zero, indicating current leaking to earth. Causes are insulation failure in the motor cable or windings, or moisture in the motor terminal box; perform PR-03 Motor insulation check.",
+  "evidence": [
+   {
+    "family": "XD-200",
+    "contains": "F0004 Ground fault"
+   }
+  ]
+ },
+ {
+  "id": "q02",
+  "type": "multi_hop",
+  "question": "My XD-200 shows F0001. How do I check whether the motor cable insulation is the problem?",
+  "reference": "Perform PR-03: disconnect supply, wait 5 minutes and verify DC link below 50 V; disconnect the motor cable from U, V, W; measure insulation phase-to-earth with a 1000 V DC tester; it must be above 100 MOhm; test cable and motor separately if lower.",
+  "evidence": [
+   {
+    "family": "XD-200",
+    "contains": "F0001 Overcurrent"
+   },
+   {
+    "family": "XD-200",
+    "contains": "PR-03 Motor insulation check"
+   }
+  ]
+ },
+ {
+  "id": "q03",
+  "type": "multi_hop",
+  "question": "XD-200 trips on F0002 every time the conveyor stops. Which parameters should I change?",
+  "reference": "Increase the deceleration time P2.04 and verify the overvoltage controller P3.10 is enabled (1).",
+  "evidence": [
+   {
+    "family": "XD-200",
+    "contains": "F0002 DC link overvoltage"
+   },
+   {
+    "family": "XD-200",
+    "contains": "P2.04 Deceleration time"
+   }
+  ]
+ },
+ {
+  "id": "q04",
+  "type": "aggregation",
+  "question": "Which XD-200 faults can be caused by insulation failure in the motor cable?",
+  "reference": "F0001 Overcurrent, F0004 Ground fault and F0010 Motor phase loss (broken conductor) are all resolved with PR-03 Motor insulation check.",
+  "evidence": [
+   {
+    "family": "XD-200",
+    "contains": "F0001 Overcurrent"
+   },
+   {
+    "family": "XD-200",
+    "contains": "F0004 Ground fault"
+   }
+  ]
+ },
+ {
+  "id": "q05",
+  "type": "aggregation",
+  "question": "Which XD-200 faults point to a problem with the braking resistor?",
+  "reference": "F0007 Braking resistor fault (open circuit or resistance too low) and F0002 DC link overvoltage (regenerative load without a braking resistor); both use PR-04 Braking resistor check.",
+  "evidence": [
+   {
+    "family": "XD-200",
+    "contains": "F0007 Braking resistor fault"
+   },
+   {
+    "family": "XD-200",
+    "contains": "F0002 DC link overvoltage"
+   }
+  ]
+ },
+ {
+  "id": "q06",
+  "type": "disambiguation",
+  "question": "On the XD-700, what does F0007 mean and how do I fix it?",
+  "reference": "On the XD-700 F0007 is encoder signal loss. Perform PR-10 Encoder cable check, set P7.02 to the encoder supply voltage and P7.05 to the encoder pulses per revolution.",
+  "evidence": [
+   {
+    "family": "XD-700",
+    "contains": "F0007 Encoder signal loss"
+   },
+   {
+    "family": "XD-700",
+    "contains": "PR-10 Encoder cable check"
+   }
+  ]
+ },
+ {
+  "id": "q07",
+  "type": "multi_hop",
+  "question": "XD-700 overtemperature fault: how do I check the coolant flow?",
+  "reference": "F0005 Drive overtemperature can be caused by low coolant flow. PR-09: read actual flow in diagnostics and compare with P8.01, open valves and clean the inlet strainer, check the pump runs and vent air from the circuit.",
+  "evidence": [
+   {
+    "family": "XD-700",
+    "contains": "F0005 Drive overtemperature"
+   },
+   {
+    "family": "XD-700",
+    "contains": "PR-09 Coolant flow check"
+   }
+  ]
+ },
+ {
+  "id": "q08",
+  "type": "lookup",
+  "question": "What torque should the XD-200 power terminals be tightened to?",
+  "reference": "2.5 Nm for frame sizes A and B, 6 Nm for frame sizes C and D (PR-02 Terminal torque check).",
+  "evidence": [
+   {
+    "family": "XD-200",
+    "contains": "PR-02 Terminal torque check"
+   }
+  ]
+ },
+ {
+  "id": "q09",
+  "type": "multi_hop",
+  "question": "The XD-200 reports a fieldbus communication loss whenever the PLC is busy. What should I change?",
+  "reference": "F0009: the fieldbus timeout is shorter than the PLC cycle time; increase P5.01 or change the loss response in P5.02. Also check the cable per PR-08.",
+  "evidence": [
+   {
+    "family": "XD-200",
+    "contains": "F0009 Fieldbus communication loss"
+   },
+   {
+    "family": "XD-200",
+    "contains": "P5.01 Fieldbus timeout"
+   }
+  ]
+ },
+ {
+  "id": "q10",
+  "type": "multi_hop",
+  "question": "XD-700 F0002 overvoltage while braking - what is the most likely configuration problem?",
+  "reference": "The active front end is disabled so energy cannot be returned to the supply; set P6.01 to 1. Also check P6.05 / PR-12 for supply loss and increase deceleration time P2.04.",
+  "evidence": [
+   {
+    "family": "XD-700",
+    "contains": "F0002 DC link overvoltage"
+   },
+   {
+    "family": "XD-700",
+    "contains": "P6.01 AFE enable"
+   }
+  ]
+ },
+ {
+  "id": "q11",
+  "type": "lookup",
+  "question": "Which spare part is the XD-200 cooling fan and how is it replaced?",
+  "reference": "Spare part XD2-FAN-01; PR-06: isolate and wait 5 minutes, remove fan cover, unplug connector, fit the new fan observing the airflow arrow, verify fan speed in diagnostics.",
+  "evidence": [
+   {
+    "family": "XD-200",
+    "contains": "PR-06 Cooling fan replacement"
+   }
+  ]
+ },
+ {
+  "id": "q12",
+  "type": "multi_hop",
+  "question": "Safe Torque Off is active on my XD-700 even though the emergency stop is released. What should I check?",
+  "reference": "F0015: STO wiring may be damaged or the two channels are not switched together; perform PR-11: check both STO1 and STO2 receive 24 V DC, verify they open within 100 ms, replace damaged wiring and repeat STO validation.",
+  "evidence": [
+   {
+    "family": "XD-700",
+    "contains": "F0015 Safe Torque Off active"
+   },
+   {
+    "family": "XD-700",
+    "contains": "PR-11 STO wiring check"
+   }
+  ]
+ },
+ {
+  "id": "q13",
+  "type": "lookup",
+  "question": "Above which ambient temperature must the XD-200 be derated, and by how much?",
+  "reference": "Above 40 C derate output current by 1 percent per degree C up to 50 C.",
+  "evidence": [
+   {
+    "family": "XD-200",
+    "contains": "Ambient temperature"
+   }
+  ]
+ },
+ {
+  "id": "q14",
+  "type": "multi_hop",
+  "question": "My XD-200 shows a motor overload trip although the motor current looks normal. What setting could be wrong?",
+  "reference": "F0006 Motor overload: the motor thermal time constant P4.02 may be set too low, or P1.01 may not match the motor nameplate current.",
+  "evidence": [
+   {
+    "family": "XD-200",
+    "contains": "F0006 Motor overload"
+   },
+   {
+    "family": "XD-200",
+    "contains": "P4.02 Motor thermal time constant"
+   }
+  ]
+ },
+ {
+  "id": "q15",
+  "type": "symptom",
+  "question": "Our XD-200 stops with an error whenever we ramp down a heavy flywheel quickly. What is happening and what should I adjust?",
+  "reference": "This is F0002 DC link overvoltage: the deceleration time is too short for the load inertia. Increase P2.04 and check that the overvoltage controller P3.10 is enabled; with an overhauling load fit a braking resistor (PR-04).",
+  "evidence": [
+   {
+    "family": "XD-200",
+    "contains": "F0002 DC link overvoltage"
+   },
+   {
+    "family": "XD-200",
+    "contains": "P2.04 Deceleration time"
+   }
+  ]
+ },
+ {
+  "id": "q16",
+  "type": "symptom",
+  "question": "The XD-200 cabinet gets very hot, the drive shuts itself off and the fan is unusually quiet. How do I fix it?",
+  "reference": "F0005 Drive overtemperature caused by a failed or slow cooling fan; replace it with spare XD2-FAN-01 following PR-06, and clean the heatsink (PR-07) if blocked.",
+  "evidence": [
+   {
+    "family": "XD-200",
+    "contains": "F0005 Drive overtemperature"
+   },
+   {
+    "family": "XD-200",
+    "contains": "PR-06 Cooling fan replacement"
+   }
+  ]
+ },
+ {
+  "id": "q17",
+  "type": "symptom",
+  "question": "The XD-700 lost the speed feedback from the motor. Which checks should I do?",
+  "reference": "F0007 Encoder signal loss: perform PR-10 Encoder cable check (connector pins, shield clamped 360 degrees, oscilloscope A/B signals, route 30 cm from power cables) and verify P7.02 and P7.05.",
+  "evidence": [
+   {
+    "family": "XD-700",
+    "contains": "F0007 Encoder signal loss"
+   },
+   {
+    "family": "XD-700",
+    "contains": "PR-10 Encoder cable check"
+   }
+  ]
+ },
+ {
+  "id": "q18",
+  "type": "symptom",
+  "question": "Earth leakage suspected on the XD-700 motor circuit. What test voltage and minimum reading apply?",
+  "reference": "F0004 Ground fault on the XD-700: PR-03 uses a 2500 V DC insulation tester and the insulation resistance must be above 500 MOhm.",
+  "evidence": [
+   {
+    "family": "XD-700",
+    "contains": "F0004 Ground fault"
+   },
+   {
+    "family": "XD-700",
+    "contains": "PR-03 Motor insulation check"
+   }
+  ]
+ }
+]

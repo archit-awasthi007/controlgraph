@@ -1,0 +1,110 @@
+#TITLE ExampleDrive XD-700 Regenerative Drive Troubleshooting Manual
+#FAMILY XD-700
+#DOC XD700-TM-02 Rev A
+NOTE: ExampleDrive is a fictional product line created for the ControlGraph demo corpus.
+
+1 Introduction
+The XD-700 is a liquid-cooled, regenerative drive for motors from 90 kW to 1.2 MW. An active front end (AFE) line-side converter returns braking energy to the supply, so no braking resistor is used. The drive supports closed-loop vector control with an incremental encoder and an integrated Safe Torque Off (STO) function.
+Fault codes on the XD-700 are not identical to the XD-200. Always use this manual when servicing an XD-700.
+
+2 Safety Instructions
+Wait at least 15 minutes after disconnecting the supply before opening the cabinet. The DC link of the XD-700 stores considerably more energy than the XD-200. Verify that the DC link voltage is below 50 V DC before touching any conductor.
+The STO function is not a substitute for electrical isolation during maintenance.
+
+3 Parameters Relevant to Troubleshooting
+P2.03 Acceleration time: Time to accelerate from 0 Hz to maximum frequency. Default 20 s.
+P2.04 Deceleration time: Time to decelerate from maximum frequency to 0 Hz. Default 20 s.
+P6.01 AFE enable: 0 = active front end disabled (diode mode), 1 = enabled. Must be 1 for regenerative braking.
+P6.05 Grid voltage dip ride-through: Time in ms the AFE rides through a supply dip before tripping. Default 200 ms.
+P7.02 Encoder supply voltage: 5 V or 15 V, must match the encoder type.
+P7.05 Encoder pulses per revolution: Must match the encoder nameplate.
+P8.01 Coolant flow minimum: Minimum coolant flow in litres per minute before a warning is raised.
+
+4 Fault List
+
+F0001 Overcurrent
+Severity: Trip
+Description: The inverter output current exceeded the instantaneous trip level.
+Cause: Acceleration time is too short for the load inertia.
+Action: Increase the acceleration time in parameter P2.03.
+Cause: Short circuit or insulation failure in the motor cable or motor windings.
+Action: Perform procedure PR-03 Motor insulation check.
+
+F0002 DC link overvoltage
+Severity: Trip
+Description: The DC link voltage exceeded 1150 V DC.
+Cause: The active front end is disabled so braking energy cannot be returned to the supply.
+Action: Set parameter P6.01 to 1 to enable the active front end.
+Cause: The supply was lost while the motor was regenerating.
+Action: Check parameter P6.05 and perform procedure PR-12 Grid connection check.
+Cause: Deceleration time is too short for the load inertia.
+Action: Increase the deceleration time in parameter P2.04.
+
+F0004 Ground fault
+Severity: Trip
+Description: Earth leakage current was detected in the motor circuit.
+Cause: Insulation failure in the motor cable or motor windings.
+Action: Perform procedure PR-03 Motor insulation check.
+
+F0005 Drive overtemperature
+Severity: Trip
+Description: The cold plate temperature exceeded 70 C.
+Cause: Coolant flow is too low because of a blocked filter, closed valve or failed pump.
+Action: Perform procedure PR-09 Coolant flow check.
+Cause: Coolant inlet temperature is above 45 C.
+Action: Check the heat exchanger and the coolant set point of the cooling unit.
+
+F0007 Encoder signal loss
+Severity: Trip
+Description: The encoder A or B channel signal was lost or is outside the valid range.
+Cause: The encoder cable is damaged or its shield is not earthed.
+Action: Perform procedure PR-10 Encoder cable check.
+Cause: The encoder supply voltage does not match the encoder type.
+Action: Set parameter P7.02 to the voltage on the encoder nameplate.
+Cause: The pulses per revolution setting is wrong.
+Action: Set parameter P7.05 to the value on the encoder nameplate.
+
+F0012 Line-side converter fault
+Severity: Trip
+Description: The active front end detected a desaturation of a line-side IGBT or an excessive grid current.
+Cause: Grid voltage imbalance above 3 percent or a supply fault.
+Action: Perform procedure PR-12 Grid connection check.
+Cause: Failed line-side IGBT module.
+Action: Contact ExampleDrive service to replace the line-side power module.
+
+F0015 Safe Torque Off active
+Severity: Warning
+Description: One or both STO channels are open, so the inverter cannot generate torque.
+Cause: The STO circuit is open because an emergency stop or safety relay has tripped.
+Action: Reset the safety circuit and acknowledge the STO.
+Cause: STO wiring is damaged or the two channels are not switched together.
+Action: Perform procedure PR-11 STO wiring check.
+
+5 Maintenance Procedures
+
+PR-03 Motor insulation check
+Step 1: Isolate the drive, wait 15 minutes and verify that the DC link voltage is below 50 V DC.
+Step 2: Disconnect the motor cable at the drive output busbars. Never test insulation with the drive connected.
+Step 3: Measure the insulation resistance of each phase to earth with a 2500 V DC insulation tester.
+Step 4: The insulation resistance must be above 500 MOhm. Test the cable and the motor separately if the value is lower.
+
+PR-09 Coolant flow check
+Step 1: Read the actual coolant flow in the diagnostics menu and compare it with P8.01.
+Step 2: Check that all coolant valves are open and clean the inlet strainer.
+Step 3: Verify the pump runs and that there is no air in the coolant circuit. Vent the circuit if needed.
+
+PR-10 Encoder cable check
+Step 1: Check the encoder connector for bent pins and corrosion.
+Step 2: Verify that the cable shield is clamped 360 degrees to earth at the drive end.
+Step 3: Measure the A, B and supply signals with an oscilloscope while rotating the motor slowly.
+Step 4: Route the encoder cable at least 30 cm away from motor power cables.
+
+PR-11 STO wiring check
+Step 1: Check that both STO channels STO1 and STO2 receive 24 V DC when the safety circuit is closed.
+Step 2: Verify that both channels open within 100 ms of each other when the emergency stop is pressed.
+Step 3: Replace any damaged STO wiring and repeat the STO validation test from the safety manual.
+
+PR-12 Grid connection check
+Step 1: Measure the line voltages and the voltage imbalance at the AFE input.
+Step 2: Check the LCL filter capacitors for bulging or leakage.
+Step 3: Check the main contactor and the charging circuit for worn contacts.

@@ -1,0 +1,547 @@
+{
+ "raw_page": "ExampleDrive XD-200 Series Hardware and Troubleshooting Manual  | XD200-TM-01 Rev C\n\n\nAction: Perform procedure PR-05 Mechanical load inspection.\n\nF0002 DC link overvoltage\n...\n\n\nExampleDrive confidential demo data - Page 2",
+ "parsed": {
+  "family": "XD-200",
+  "title": "ExampleDrive XD-200 Series Hardware and Troubleshooting Manual",
+  "lines": 142,
+  "sample": [
+   "p1: Cause: Short circuit or insulation failure in the motor cable or motor windings.",
+   "p1: Action: Perform procedure PR-03 Motor insulation check.",
+   "p1: Cause: Motor is stalled or the driven machine is mechanically jammed.",
+   "p2: Action: Perform procedure PR-05 Mechanical load inspection.",
+   "p2: F0002 DC link overvoltage",
+   "p2: Severity: Trip",
+   "p2: Description: The DC link voltage exceeded 830 V DC.",
+   "p2: Cause: Deceleration time is too short for the load inertia."
+  ]
+ },
+ "chunks": [
+  {
+   "id": "xd200-000-4c4305",
+   "kind": "section",
+   "pages": "1-1",
+   "section": "Front matter"
+  },
+  {
+   "id": "xd200-001-18bff7",
+   "kind": "section",
+   "pages": "1-1",
+   "section": "1 Introduction"
+  },
+  {
+   "id": "xd200-002-797246",
+   "kind": "section",
+   "pages": "1-1",
+   "section": "2 Safety Instructions"
+  },
+  {
+   "id": "xd200-003-b14555",
+   "kind": "section",
+   "pages": "1-1",
+   "section": "3 Technical Data"
+  },
+  {
+   "id": "xd200-004-9e8836",
+   "kind": "section",
+   "pages": "1-1",
+   "section": "4 Parameters Relevant to Troubleshooting"
+  },
+  {
+   "id": "xd200-005-924a5d",
+   "kind": "section",
+   "pages": "1-1",
+   "section": "5 Reading Fault Codes"
+  },
+  {
+   "id": "xd200-006-1d7fcf",
+   "kind": "fault",
+   "pages": "1-2",
+   "section": "6 Fault List > F0001 Overcurrent"
+  },
+  {
+   "id": "xd200-007-389123",
+   "kind": "fault",
+   "pages": "2-2",
+   "section": "6 Fault List > F0002 DC link overvoltage"
+  },
+  {
+   "id": "xd200-008-927e7b",
+   "kind": "fault",
+   "pages": "2-2",
+   "section": "6 Fault List > F0003 DC link undervoltage"
+  },
+  {
+   "id": "xd200-009-af9c75",
+   "kind": "fault",
+   "pages": "2-2",
+   "section": "6 Fault List > F0004 Ground fault"
+  },
+  {
+   "id": "xd200-010-5e1766",
+   "kind": "fault",
+   "pages": "2-2",
+   "section": "6 Fault List > F0005 Drive overtemperature"
+  },
+  {
+   "id": "xd200-011-75ecd1",
+   "kind": "fault",
+   "pages": "2-2",
+   "section": "6 Fault List > F0006 Motor overload"
+  },
+  {
+   "id": "xd200-012-be49f4",
+   "kind": "fault",
+   "pages": "3-3",
+   "section": "6 Fault List > F0007 Braking resistor fault"
+  },
+  {
+   "id": "xd200-013-96372e",
+   "kind": "fault",
+   "pages": "3-3",
+   "section": "6 Fault List > F0008 Input phase loss"
+  },
+  {
+   "id": "xd200-014-6a84e1",
+   "kind": "fault",
+   "pages": "3-3",
+   "section": "6 Fault List > F0009 Fieldbus communication loss"
+  },
+  {
+   "id": "xd200-015-6d237a",
+   "kind": "fault",
+   "pages": "3-3",
+   "section": "6 Fault List > F0010 Motor phase loss"
+  },
+  {
+   "id": "xd200-016-c65ff5",
+   "kind": "procedure",
+   "pages": "3-3",
+   "section": "7 Maintenance Procedures > PR-01 Supply voltage check"
+  },
+  {
+   "id": "xd200-017-cf4de8",
+   "kind": "procedure",
+   "pages": "3-3",
+   "section": "7 Maintenance Procedures > PR-02 Terminal torque check"
+  },
+  {
+   "id": "xd200-018-b008eb",
+   "kind": "procedure",
+   "pages": "3-4",
+   "section": "7 Maintenance Procedures > PR-03 Motor insulation check"
+  },
+  {
+   "id": "xd200-019-16a33d",
+   "kind": "procedure",
+   "pages": "4-4",
+   "section": "7 Maintenance Procedures > PR-04 Braking resistor check"
+  },
+  {
+   "id": "xd200-020-dd1f7e",
+   "kind": "procedure",
+   "pages": "4-4",
+   "section": "7 Maintenance Procedures > PR-05 Mechanical load inspection"
+  },
+  {
+   "id": "xd200-021-68c9d2",
+   "kind": "procedure",
+   "pages": "4-4",
+   "section": "7 Maintenance Procedures > PR-06 Cooling fan replacement"
+  },
+  {
+   "id": "xd200-022-cedd9f",
+   "kind": "procedure",
+   "pages": "4-4",
+   "section": "7 Maintenance Procedures > PR-07 Heatsink cleaning"
+  },
+  {
+   "id": "xd200-023-99fb8e",
+   "kind": "procedure",
+   "pages": "4-4",
+   "section": "7 Maintenance Procedures > PR-08 Fieldbus cable check"
+  }
+ ],
+ "chunk_text": "[XD-200 | 6 Fault List > F0002 DC link overvoltage]\nF0002 DC link overvoltage\nSeverity: Trip\nDescription: The DC link voltage exceeded 830 V DC.\nCause: Deceleration time is too short for the load inertia.\nAction: Increase the deceleration time in parameter P2.04 and verify that the overvoltage controller P3.10 is enabled.\nCause: Overhauling or regenerative load without a braking resistor.\nAction: Perform procedure PR-04 Braking resistor check and install a braking resistor if none is fitted.\nCause: Supply voltage is too high or contains transients.\nAction: Perform procedure PR-01 Supply voltage check.",
+ "extraction": {
+  "faults": [
+   {
+    "code": "F0002",
+    "name": "DC link overvoltage",
+    "severity": "Trip",
+    "description": "The DC link voltage exceeded 830 V DC.",
+    "causes": [
+     {
+      "text": "Deceleration time is too short for the load inertia.",
+      "actions": [
+       "Increase the deceleration time in parameter P2.04 and verify that the overvoltage controller P3.10 is enabled."
+      ]
+     },
+     {
+      "text": "Overhauling or regenerative load without a braking resistor.",
+      "actions": [
+       "Perform procedure PR-04 Braking resistor check and install a braking resistor if none is fitted."
+      ]
+     },
+     {
+      "text": "Supply voltage is too high or contains transients.",
+      "actions": [
+       "Perform procedure PR-01 Supply voltage check."
+      ]
+     }
+    ]
+   }
+  ],
+  "procedures": [],
+  "parameters": []
+ },
+ "stats": {
+  "backend": "neo4j",
+  "FaultCode": 17,
+  "Cause": 36,
+  "Procedure": 29,
+  "Equipment": 2,
+  "Manual": 2,
+  "Chunk": 40,
+  "Parameter": 14,
+  "relationships": 281
+ },
+ "fault_card": "[XD-200] F0002 DC link overvoltage (severity: Trip): The DC link voltage exceeded 830 V DC. [xd200-007-389123]\n  Cause 1: Deceleration time is too short for the load inertia\n    Action: Increase the deceleration time in parameter P2.04 and verify that the overvoltage controller P3.10 is enabled [xd200-007-389123]\n      Parameter P3.10 Overvoltage controller: Enables automatic extension of the deceleration ramp when the DC link voltage rises. 0 = disabled, 1 = enabled. Default 1. [xd200-004-9e8836]\n      Parameter P2.04 Deceleration time: Time to decelerate from maximum frequency to 0 Hz. Default 5.0 s. [xd200-004-9e8836]\n  Cause 2: Overhauling or regenerative load without a braking resistor\n    Action: Perform procedure PR-04 Braking resistor check and install a braking resistor if none is fitted\n      Procedure PR-04 Braking resistor check: (1) Disconnect the supply, wait 5 minutes and verify that the DC link voltage is below 50 V DC (2) Disconnect the braking resistor from terminals R+ and R- (3) Measure the resistance and compare it with the minimum value in the braking resistor table of the installation manual (4) Check the resistor cable for damage and the resistor for signs of overheating (5) Reconnect the resistor and verify that the brake chopper is enabled [xd200-019-16a33d]\n  Cause 3: Supply voltage is too high or contains transients\n    Action: Perform procedure PR-01 Supply voltage check\n      Procedure PR-01 Supply voltage check: (1) Measure the line-to-line voltage at the drive input terminals L1, L2 and L3 with a true RMS multimeter while the drive is idle (2) Verify that all three voltages are within 380 to 480 V AC and that the imbalance is below 3 percent (3) Check the supply fuses and replace any blown fuse with the type listed in the installation manual (4) If transients are suspected, record the supply with a power quality analyser for at least 24 hours [xd200-016-c65ff5]",
+ "retrieval": {
+  "query": "XD-200 F0001 cable insulation",
+  "families": [
+   "XD-200"
+  ],
+  "linked_by": "identifier",
+  "rows": [
+   {
+    "id": "xd200-009-af9c75",
+    "section": "6 Fault List > F0004 Ground fault",
+    "ranks": {
+     "bm25": 3,
+     "vector": 10
+    },
+    "rerank": 5.47
+   },
+   {
+    "id": "xd200-006-1d7fcf",
+    "section": "6 Fault List > F0001 Overcurrent",
+    "ranks": {
+     "graph": 1,
+     "bm25": 1,
+     "vector": 14
+    },
+    "rerank": 5.26
+   },
+   {
+    "id": "xd200-015-6d237a",
+    "section": "6 Fault List > F0010 Motor phase loss",
+    "ranks": {
+     "bm25": 5,
+     "vector": 16
+    },
+    "rerank": 5.12
+   },
+   {
+    "id": "xd200-018-b008eb",
+    "section": "7 Maintenance Procedures > PR-03 Motor insulation check",
+    "ranks": {
+     "graph": 2,
+     "bm25": 2,
+     "vector": 2
+    },
+    "rerank": 4.54
+   },
+   {
+    "id": "xd200-001-18bff7",
+    "section": "1 Introduction",
+    "ranks": {
+     "bm25": 11,
+     "vector": 1
+    },
+    "rerank": 3.88
+   },
+   {
+    "id": "xd200-002-797246",
+    "section": "2 Safety Instructions",
+    "ranks": {
+     "bm25": 4,
+     "vector": 4
+    },
+    "rerank": 3.22
+   }
+  ]
+ },
+ "modes": {
+  "vector": [
+   "6 Fault List > F0010 Motor phase loss",
+   "7 Maintenance Procedures > PR-03 Motor insulation check",
+   "6 Fault List > F0001 Overcurrent",
+   "4 Fault List > F0004 Ground fault",
+   "1 Introduction",
+   "6 Fault List > F0004 Ground fault"
+  ],
+  "bm25": [
+   "6 Fault List > F0004 Ground fault",
+   "4 Fault List > F0004 Ground fault",
+   "6 Fault List > F0001 Overcurrent",
+   "4 Fault List > F0001 Overcurrent",
+   "7 Maintenance Procedures > PR-03 Motor insulation check",
+   "5 Maintenance Procedures > PR-03 Motor insulation check"
+  ],
+  "graph": [
+   "6 Fault List > F0004 Ground fault",
+   "7 Maintenance Procedures > PR-03 Motor insulation check",
+   "6 Fault List > F0001 Overcurrent",
+   "7 Maintenance Procedures > PR-05 Mechanical load inspection",
+   "4 Parameters Relevant to Troubleshooting",
+   "6 Fault List > F0010 Motor phase loss"
+  ],
+  "hybrid": [
+   "6 Fault List > F0004 Ground fault",
+   "6 Fault List > F0001 Overcurrent",
+   "6 Fault List > F0010 Motor phase loss",
+   "7 Maintenance Procedures > PR-03 Motor insulation check",
+   "2 Safety Instructions",
+   "6 Fault List > F0007 Braking resistor fault"
+  ]
+ },
+ "agent": [
+  {
+   "q": "What does F0007 mean?",
+   "standalone": "What does F0007 mean?",
+   "families": [],
+   "active_faults": [
+    "XD-200:F0007",
+    "XD-700:F0007"
+   ],
+   "tried": [],
+   "answer": "Fault code F0007 means different things on different drives:\n- [XD-200] F0007 Braking resistor fault (severity: Trip): The brake chopper detected an open circuit or overcurrent in the braking resistor circuit. [xd200-012-be49f4]\n- [XD-700] F0007 Encoder signal loss (severity: Trip): The encoder A or B channel signal was lost or is outside the valid range. [xd700-008-8f59c1]\nWhich drive are you working on? (e.g. XD-200 or XD-700)",
+   "citations": []
+  },
+  {
+   "q": "XD-700",
+   "standalone": "What does F0007 mean? (XD-700)",
+   "families": [
+    "XD-700"
+   ],
+   "active_faults": [
+    "XD-700:F0007"
+   ],
+   "tried": [],
+   "answer": "[XD-700] F0007 Encoder signal loss (severity: Trip): The encoder A or B channel signal was lost or is outside the valid range. [xd700-008-8f59c1]\n  Cause 1: The pulses per revolution setting is wrong\n    Action: Set parameter P7.05 to the value on the encoder nameplate [xd700-008-8f59c1]\n      Parameter P7.05 Encoder pulses per revolution: Must match the encoder nameplate. [xd700-003-78a357]\n  Cause 2: The encoder cable is damaged or its shield is not earthed\n    Action: Perform procedure PR-10 Encoder cable check\n      Procedure PR-10 Encoder cable check: (1) Check the encoder connector for bent pins and corrosion (2) Verify that the cable shield is clamped 360 degrees to earth at the drive end (3) Measure the A, B and supply signals with an oscilloscope while rotating the motor slowly (4) Route the encoder cable at least 30 cm away from motor power cables [xd700-013-ce7722]\n  Cause 3: The encoder supply voltage does not match the encoder type\n    Action: Set parameter P7.02 to the voltage on the encoder nameplate [xd700-008-8f59c1]\n      Parameter P7.02 Encoder supply voltage: 5 V or 15 V, must match the encoder type. [xd700-003-78a357]\nSafety: isolate the drive and verify the DC link is discharged before opening it or touching terminals.",
+   "citations": [
+    {
+     "chunk_id": "xd700-008-8f59c1",
+     "family": "XD-700",
+     "section": "4 Fault List > F0007 Encoder signal loss",
+     "pages": [
+      2,
+      2
+     ]
+    },
+    {
+     "chunk_id": "xd700-003-78a357",
+     "family": "XD-700",
+     "section": "3 Parameters Relevant to Troubleshooting",
+     "pages": [
+      1,
+      1
+     ]
+    },
+    {
+     "chunk_id": "xd700-013-ce7722",
+     "family": "XD-700",
+     "section": "5 Maintenance Procedures > PR-10 Encoder cable check",
+     "pages": [
+      3,
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "q": "My XD-200 trips with F0002 when the conveyor stops",
+   "standalone": "My XD-200 trips with F0002 when the conveyor stops",
+   "families": [
+    "XD-200"
+   ],
+   "active_faults": [
+    "XD-200:F0002"
+   ],
+   "tried": [],
+   "answer": "[XD-200] F0002 DC link overvoltage (severity: Trip): The DC link voltage exceeded 830 V DC. [xd200-007-389123]\n  Cause 1: Deceleration time is too short for the load inertia\n    Action: Increase the deceleration time in parameter P2.04 and verify that the overvoltage controller P3.10 is enabled [xd200-007-389123]\n      Parameter P3.10 Overvoltage controller: Enables automatic extension of the deceleration ramp when the DC link voltage rises. 0 = disabled, 1 = enabled. Default 1. [xd200-004-9e8836]\n      Parameter P2.04 Deceleration time: Time to decelerate from maximum frequency to 0 Hz. Default 5.0 s. [xd200-004-9e8836]\n  Cause 2: Overhauling or regenerative load without a braking resistor\n    Action: Perform procedure PR-04 Braking resistor check and install a braking resistor if none is fitted\n      Procedure PR-04 Braking resistor check: (1) Disconnect the supply, wait 5 minutes and verify that the DC link voltage is below 50 V DC (2) Disconnect the braking resistor from terminals R+ and R- (3) Measure the resistance and compare it with the minimum value in the braking resistor table of the installation manual (4) Check the resistor cable for damage and the resistor for signs of overheating (5) Reconnect the resistor and verify that the brake chopper is enabled [xd200-019-16a33d]\n  Cause 3: Supply voltage is too high or contains transients\n    Action: Perform procedure PR-01 Supply voltage check\n      Procedure PR-01 Supply voltage check: (1) Measure the line-to-line voltage at the drive input terminals L1, L2 and L3 with a true RMS multimeter while the drive is idle (2) Verify that all three voltages are within 380 to 480 V AC and that the imbalance is below 3 percent (3) Check the supply fuses and replace any blown fuse with the type listed in the installation manual (4) If transients are suspected, record the supply with a power quality analyser for at least 24 hours [xd200-016-c65ff5]\nSafety: isolate the drive and verify the DC link is discharged before opening it or touching terminals.",
+   "citations": [
+    {
+     "chunk_id": "xd200-007-389123",
+     "family": "XD-200",
+     "section": "6 Fault List > F0002 DC link overvoltage",
+     "pages": [
+      2,
+      2
+     ]
+    },
+    {
+     "chunk_id": "xd200-004-9e8836",
+     "family": "XD-200",
+     "section": "4 Parameters Relevant to Troubleshooting",
+     "pages": [
+      1,
+      1
+     ]
+    },
+    {
+     "chunk_id": "xd200-019-16a33d",
+     "family": "XD-200",
+     "section": "7 Maintenance Procedures > PR-04 Braking resistor check",
+     "pages": [
+      4,
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "q": "I already increased the deceleration time but it still trips. What next?",
+   "standalone": "I already increased the deceleration time but it still trips. What next? (context: XD-200 F0002)",
+   "families": [
+    "XD-200"
+   ],
+   "active_faults": [
+    "XD-200:F0002"
+   ],
+   "tried": [
+    "increased the deceleration time"
+   ],
+   "answer": "[XD-200] F0002 DC link overvoltage (severity: Trip): The DC link voltage exceeded 830 V DC. [xd200-007-389123]\n  Cause 1: Deceleration time is too short for the load inertia\n    Action: Increase the deceleration time in parameter P2.04 and verify that the overvoltage controller P3.10 is enabled [xd200-007-389123]  (already tried - skip)\n      Parameter P3.10 Overvoltage controller: Enables automatic extension of the deceleration ramp when the DC link voltage rises. 0 = disabled, 1 = enabled. Default 1. [xd200-004-9e8836]\n      Parameter P2.04 Deceleration time: Time to decelerate from maximum frequency to 0 Hz. Default 5.0 s. [xd200-004-9e8836]\n  Cause 2: Overhauling or regenerative load without a braking resistor\n    Action: Perform procedure PR-04 Braking resistor check and install a braking resistor if none is fitted\n      Procedure PR-04 Braking resistor check: (1) Disconnect the supply, wait 5 minutes and verify that the DC link voltage is below 50 V DC (2) Disconnect the braking resistor from terminals R+ and R- (3) Measure the resistance and compare it with the minimum value in the braking resistor table of the installation manual (4) Check the resistor cable for damage and the resistor for signs of overheating (5) Reconnect the resistor and verify that the brake chopper is enabled [xd200-019-16a33d]\n  Cause 3: Supply voltage is too high or contains transients\n    Action: Perform procedure PR-01 Supply voltage check\n      Procedure PR-01 Supply voltage check: (1) Measure the line-to-line voltage at the drive input terminals L1, L2 and L3 with a true RMS multimeter while the drive is idle (2) Verify that all three voltages are within 380 to 480 V AC and that the imbalance is below 3 percent (3) Check the supply fuses and replace any blown fuse with the type listed in the installation manual (4) If transients are suspected, record the supply with a power quality analyser for at least 24 hours [xd200-016-c65ff5]\nSafety: isolate the drive and verify the DC link is discharged before opening it or touching terminals.",
+   "citations": [
+    {
+     "chunk_id": "xd200-007-389123",
+     "family": "XD-200",
+     "section": "6 Fault List > F0002 DC link overvoltage",
+     "pages": [
+      2,
+      2
+     ]
+    },
+    {
+     "chunk_id": "xd200-004-9e8836",
+     "family": "XD-200",
+     "section": "4 Parameters Relevant to Troubleshooting",
+     "pages": [
+      1,
+      1
+     ]
+    },
+    {
+     "chunk_id": "xd200-019-16a33d",
+     "family": "XD-200",
+     "section": "7 Maintenance Procedures > PR-04 Braking resistor check",
+     "pages": [
+      4,
+      4
+     ]
+    }
+   ]
+  }
+ ],
+ "guard": [
+  {
+   "query": "MATCH (f:FaultCode) RETURN f.id LIMIT 5",
+   "result": "allowed"
+  },
+  {
+   "query": "MATCH (n) DETACH DELETE n",
+   "result": "rejected: write/admin clause 'DETACH' is not allowed; this endpoint is read-only"
+  },
+  {
+   "query": "CALL apoc.meta.graph()",
+   "result": "rejected: procedure 'apoc.meta.graph' is not on the read-only allow-list"
+  },
+  {
+   "query": "MATCH (c:Cause) WHERE c.text CONTAINS 'set' RETURN c.text",
+   "result": "allowed"
+  }
+ ],
+ "cypher": [
+  {
+   "fault_a": "XD-200:F0001",
+   "fault_b": "XD-200:F0004",
+   "shared_cause": "Short circuit or insulation failure in the motor cable or motor windings"
+  },
+  {
+   "fault_a": "XD-700:F0001",
+   "fault_b": "XD-700:F0004",
+   "shared_cause": "Short circuit or insulation failure in the motor cable or motor windings"
+  }
+ ],
+ "bench": {
+  "vector": {
+   "evidence_recall": 0.806,
+   "complete": 0.722,
+   "mrr": 0.747,
+   "family_precision": 1,
+   "context_recall": 0.87,
+   "context_precision": 0.681,
+   "faithfulness": 0.931,
+   "by_type_complete": {
+    "aggregation": 0.5,
+    "disambiguation": 1.0,
+    "lookup": 0.75,
+    "multi_hop": 0.714,
+    "symptom": 0.75
+   },
+   "avg_latency_s": 3.426
+  },
+  "bm25": {
+   "evidence_recall": 0.972,
+   "complete": 0.944,
+   "mrr": 0.972,
+   "family_precision": 1,
+   "context_recall": 0.944,
+   "context_precision": 0.961,
+   "faithfulness": 0.898,
+   "by_type_complete": {
+    "aggregation": 1.0,
+    "disambiguation": 1.0,
+    "lookup": 1.0,
+    "multi_hop": 0.857,
+    "symptom": 1.0
+   },
+   "avg_latency_s": 3.156
+  },
+  "graph": {
+   "evidence_recall": 0.972,
+   "complete": 0.944,
+   "mrr": 0.963,
+   "family_precision": 1,
+   "context_recall": 0.907,
+   "context_precision": 0.887,
+   "faithfulness": 0.89,
+   "by_type_complete": {
+    "aggregation": 1.0,
+    "disambiguation": 1.0,
+    "lookup": 1.0,
+    "multi_hop": 1.0,
+    "symptom": 0.75
+   },
+   "avg_latency_s": 4.006
+  },
+  "hybrid": {
+   "evidence_recall": 1.0,
+   "complete": 1.0,
+   "mrr": 0.963,
+   "family_precision": 1,
+   "context_recall": 1.0,
+   "context_precision": 0.829,
+   "faithfulness": 0.913,
+   "by_type_complete": {
+    "aggregation": 1.0,
+    "disambiguation": 1.0,
+    "lookup": 1.0,
+    "multi_hop": 1.0,
+    "symptom": 1.0
+   },
+   "avg_latency_s": 6.592
+  }
+ }
+}

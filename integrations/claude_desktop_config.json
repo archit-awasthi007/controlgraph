@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "controlgraph": {
+      "command": "uv",
+      "args": ["--directory", "C:\\path\\to\\controlgraph", "run", "controlgraph-mcp"],
+      "env": { "CG_HOME": "C:\\path\\to\\controlgraph" }
+    }
+  }
+}

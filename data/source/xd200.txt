@@ -1,0 +1,169 @@
+#TITLE ExampleDrive XD-200 Series Hardware and Troubleshooting Manual
+#FAMILY XD-200
+#DOC XD200-TM-01 Rev C
+NOTE: ExampleDrive is a fictional product line created for the ControlGraph demo corpus.
+
+1 Introduction
+The XD-200 is a low-voltage, air-cooled variable frequency drive (VFD) for induction motors from 0.75 kW to 55 kW. It uses a diode front end, a DC link with film capacitors and an IGBT inverter stage. Braking energy is dissipated in an optional external braking resistor connected to terminals R+ and R-.
+This manual covers installation checks, the parameters most relevant to troubleshooting, the complete fault list and the maintenance procedures referenced by the fault list.
+
+2 Safety Instructions
+Only qualified electricians may install or service the drive. The DC link capacitors remain charged after the supply is disconnected. Always wait at least 5 minutes after disconnecting the supply and verify that the DC link voltage is below 50 V DC before touching any terminal.
+Never perform an insulation test with the drive connected to the motor cable. Insulation test voltages will damage the IGBT inverter stage.
+
+3 Technical Data
+Supply voltage: 380 to 480 V AC, three phase, +10 / -15 percent.
+Output frequency: 0 to 500 Hz.
+Overload capability: 150 percent of rated current for 60 seconds every 10 minutes.
+Ambient temperature: -10 to +40 C without derating. Above 40 C derate output current by 1 percent per degree C up to 50 C.
+DC link overvoltage trip level: 830 V DC. DC link undervoltage trip level: 380 V DC.
+
+4 Parameters Relevant to Troubleshooting
+P1.01 Motor rated current: Rated current from the motor nameplate. Used by the motor thermal model.
+P2.03 Acceleration time: Time to accelerate from 0 Hz to maximum frequency. Default 5.0 s.
+P2.04 Deceleration time: Time to decelerate from maximum frequency to 0 Hz. Default 5.0 s.
+P3.10 Overvoltage controller: Enables automatic extension of the deceleration ramp when the DC link voltage rises. 0 = disabled, 1 = enabled. Default 1.
+P4.02 Motor thermal time constant: Thermal time constant of the motor in minutes, used by the I2t motor overload protection. Default 20 min.
+P5.01 Fieldbus timeout: Time without a valid fieldbus telegram before fault F0009 is raised. Default 1.0 s.
+P5.02 Fieldbus loss response: 0 = fault, 1 = continue at last speed, 2 = stop by ramp.
+
+5 Reading Fault Codes
+When a fault occurs the drive stops modulating, the red FAULT LED is lit and the keypad shows the fault code in the format Fxxxx. The fault history buffer stores the last 16 faults with a time stamp, DC link voltage and output current at the moment of the trip. Reset a fault with the RESET key or a reset command after the cause has been removed.
+
+6 Fault List
+
+F0001 Overcurrent
+Severity: Trip
+Description: The output current exceeded 2.5 times the rated drive current.
+Cause: Acceleration time is too short for the load inertia.
+Action: Increase the acceleration time in parameter P2.03.
+Cause: Short circuit or insulation failure in the motor cable or motor windings.
+Action: Perform procedure PR-03 Motor insulation check.
+Cause: Motor is stalled or the driven machine is mechanically jammed.
+Action: Perform procedure PR-05 Mechanical load inspection.
+
+F0002 DC link overvoltage
+Severity: Trip
+Description: The DC link voltage exceeded 830 V DC.
+Cause: Deceleration time is too short for the load inertia.
+Action: Increase the deceleration time in parameter P2.04 and verify that the overvoltage controller P3.10 is enabled.
+Cause: Overhauling or regenerative load without a braking resistor.
+Action: Perform procedure PR-04 Braking resistor check and install a braking resistor if none is fitted.
+Cause: Supply voltage is too high or contains transients.
+Action: Perform procedure PR-01 Supply voltage check.
+
+F0003 DC link undervoltage
+Severity: Trip
+Description: The DC link voltage fell below 380 V DC while the drive was running.
+Cause: Loss of one supply phase or a supply voltage dip.
+Action: Perform procedure PR-01 Supply voltage check.
+Cause: Loose supply terminals or a high resistance connection.
+Action: Perform procedure PR-02 Terminal torque check.
+
+F0004 Ground fault
+Severity: Trip
+Description: The sum of the three output phase currents is not zero, which indicates current leaking to earth.
+Cause: Insulation failure in the motor cable or motor windings.
+Action: Perform procedure PR-03 Motor insulation check.
+Cause: Moisture or condensation in the motor terminal box.
+Action: Dry the motor terminal box and then perform procedure PR-03 Motor insulation check.
+
+F0005 Drive overtemperature
+Severity: Trip
+Description: The IGBT heatsink temperature exceeded 95 C.
+Cause: The cooling fan has failed or runs too slowly.
+Action: Perform procedure PR-06 Cooling fan replacement.
+Cause: Ambient temperature is above 40 C.
+Action: Improve cabinet ventilation or derate the output current as described in section 3.
+Cause: The heatsink fins are blocked by dust or fibres.
+Action: Perform procedure PR-07 Heatsink cleaning.
+
+F0006 Motor overload
+Severity: Trip
+Description: The I2t motor thermal model exceeded 100 percent.
+Cause: The motor is continuously loaded above its rated current.
+Action: Reduce the load or check that P1.01 matches the motor nameplate current.
+Cause: The motor thermal time constant is set too low.
+Action: Set parameter P4.02 to the value given by the motor manufacturer.
+Cause: The driven machine is mechanically jammed or bearings are damaged.
+Action: Perform procedure PR-05 Mechanical load inspection.
+
+F0007 Braking resistor fault
+Severity: Trip
+Description: The brake chopper detected an open circuit or overcurrent in the braking resistor circuit.
+Cause: The braking resistor is open circuit or its cable is damaged.
+Action: Perform procedure PR-04 Braking resistor check.
+Cause: The resistance of the braking resistor is lower than the minimum allowed value.
+Action: Perform procedure PR-04 Braking resistor check and replace the resistor with a correctly rated one.
+
+F0008 Input phase loss
+Severity: Trip
+Description: The DC link ripple indicates that one input phase is missing.
+Cause: A supply fuse has blown or a supply phase is missing.
+Action: Perform procedure PR-01 Supply voltage check.
+
+F0009 Fieldbus communication loss
+Severity: Configurable
+Description: No valid fieldbus telegram was received within the timeout set in P5.01.
+Cause: The fieldbus cable is damaged, disconnected or not terminated.
+Action: Perform procedure PR-08 Fieldbus cable check.
+Cause: The fieldbus timeout is shorter than the PLC cycle time.
+Action: Increase parameter P5.01 or change the response in P5.02.
+
+F0010 Motor phase loss
+Severity: Trip
+Description: The current in one output phase is below 10 percent of the other two phases.
+Cause: A motor output terminal is loose.
+Action: Perform procedure PR-02 Terminal torque check.
+Cause: One conductor of the motor cable is broken.
+Action: Perform procedure PR-03 Motor insulation check.
+
+7 Maintenance Procedures
+
+PR-01 Supply voltage check
+Step 1: Measure the line-to-line voltage at the drive input terminals L1, L2 and L3 with a true RMS multimeter while the drive is idle.
+Step 2: Verify that all three voltages are within 380 to 480 V AC and that the imbalance is below 3 percent.
+Step 3: Check the supply fuses and replace any blown fuse with the type listed in the installation manual.
+Step 4: If transients are suspected, record the supply with a power quality analyser for at least 24 hours.
+
+PR-02 Terminal torque check
+Step 1: Disconnect the supply, wait 5 minutes and verify that the DC link voltage is below 50 V DC.
+Step 2: Check all power terminals L1, L2, L3, U, V, W, R+ and R- with a calibrated torque wrench.
+Step 3: Tighten to 2.5 Nm for frame sizes A and B and to 6 Nm for frame sizes C and D.
+Step 4: Inspect the terminals for discolouration, which indicates overheating from a high resistance connection.
+
+PR-03 Motor insulation check
+Step 1: Disconnect the supply, wait 5 minutes and verify that the DC link voltage is below 50 V DC.
+Step 2: Disconnect the motor cable from the drive output terminals U, V and W. Never test insulation with the drive connected.
+Step 3: Measure the insulation resistance between each phase conductor and protective earth with a 1000 V DC insulation tester.
+Step 4: The insulation resistance must be above 100 MOhm at 25 C. If it is lower, test the cable and the motor separately to locate the fault.
+Step 5: Replace the damaged cable or have the motor rewound or dried before reconnecting.
+
+PR-04 Braking resistor check
+Step 1: Disconnect the supply, wait 5 minutes and verify that the DC link voltage is below 50 V DC.
+Step 2: Disconnect the braking resistor from terminals R+ and R-.
+Step 3: Measure the resistance and compare it with the minimum value in the braking resistor table of the installation manual.
+Step 4: Check the resistor cable for damage and the resistor for signs of overheating.
+Step 5: Reconnect the resistor and verify that the brake chopper is enabled.
+
+PR-05 Mechanical load inspection
+Step 1: Lock out the drive and the driven machine.
+Step 2: Rotate the motor shaft by hand and check for binding, abnormal noise or excessive play.
+Step 3: Inspect couplings, gearboxes and belts for damage or misalignment.
+Step 4: Check motor bearings for noise or overheating and replace damaged bearings.
+
+PR-06 Cooling fan replacement
+Step 1: Disconnect the supply, wait 5 minutes and verify that the DC link voltage is below 50 V DC.
+Step 2: Remove the fan cover and unplug the fan connector.
+Step 3: Replace the fan with spare part XD2-FAN-01 and check the airflow direction arrow.
+Step 4: After power up, verify the fan speed in the diagnostics menu.
+
+PR-07 Heatsink cleaning
+Step 1: Disconnect the supply, wait 5 minutes and verify that the DC link voltage is below 50 V DC.
+Step 2: Remove the fan and blow out the heatsink fins with dry, oil-free compressed air.
+Step 3: Use an antistatic vacuum cleaner to collect the dust. Clean the heatsink every 6 to 12 months in dusty environments.
+
+PR-08 Fieldbus cable check
+Step 1: Check that the fieldbus connector is fully inserted and locked.
+Step 2: Verify that termination resistors are switched on only at the first and last node.
+Step 3: Check the cable shield is earthed at both ends and that the cable is routed away from motor cables.
